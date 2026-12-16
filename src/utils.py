@@ -10,13 +10,11 @@ def parse_labels_cell(cell: object, allow_multilabel: bool) -> List[str]:
 
     Accepted input forms
     --------------------
-    Multi-label tasks (allow_multilabel=True):
-      - JSON array string, e.g. ["method","dataset"]
-      - Plain string (single-label special case), e.g. method
+      - Comma-separated list, e.g. method, dataset (a single label is a list of one)
+      - JSON array string, e.g. ["method","dataset"]; needed for a label that
+        itself contains a comma
 
-    Single-label tasks (allow_multilabel=False):
-      - Plain string, e.g. method
-      - JSON array string of length 1, e.g. ["method"]
+    Single-label tasks (allow_multilabel=False) accept only one label.
 
     Missing/empty cells become [].
     """
@@ -40,7 +38,7 @@ def parse_labels_cell(cell: object, allow_multilabel: bool) -> List[str]:
             else:
                 labs = [s]
         else:
-            labs = [s]
+            labs = [x.strip() for x in s.split(",")]
 
     labs = [x for x in labs if x]
 
@@ -82,7 +80,16 @@ def ensure_id_column(df: pd.DataFrame, *, context: str) -> pd.DataFrame:
     - If 'id' is still missing, raise a ValueError with a context-specific message.
 
     This helper centralizes the project's recurring CSV schema normalization.
+
+    Also rejects rows with more cells than the header (typically an unquoted
+    label list), which pandas would otherwise absorb into the index, shifting
+    every value into the wrong column.
     """
+    if not isinstance(df.index, pd.RangeIndex):
+        raise ValueError(
+            f"{context}: rows have more cells than the header. "
+            'Put quotes around cells that contain commas, e.g. "Predict, Support".'
+        )
     if "id" not in df.columns and "ID" in df.columns:
         df = df.rename(columns={"ID": "id"})
     if "id" not in df.columns:

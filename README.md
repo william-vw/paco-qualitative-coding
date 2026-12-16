@@ -323,24 +323,18 @@ id,labels
 002,trust_in_institutions
 ```
 
-Multi-label ground truth (labels stored as a JSON array string)
+Multi-label ground truth (comma-separated labels)
 
 ```csv id="pwj49k"
 id,labels
-001,"[""economic_strain"",""mental_wellbeing""]"
-002,"[""n/a""]"
+001,"economic_strain, mental_wellbeing"
+002,n/a
 ```
 
-How to enter multi-label cells safely:
-- In your spreadsheet cell, enter valid JSON such as:
-  - `["economic_strain","mental_wellbeing"]`
-- When exported to CSV, many tools escape quotes and you may see:
-  - `"[""economic_strain"",""mental_wellbeing""]"`
-
-This is normal CSV escaping and is supported by the parser.
+In a spreadsheet, just type `economic_strain, mental_wellbeing` in the cell; the quotes are added on export. In a text editor, add the quotes around the cell yourself, because the comma would otherwise start a new column.
 
 Parsing rules enforced by the pipeline:
-- labels may be a plain string (e.g., `economic_strain`) or a JSON array string (e.g., `["economic_strain","mental_wellbeing"]`).
+- labels may be one label (`economic_strain`), a comma-separated list (`economic_strain, mental_wellbeing`), or a JSON array string (`["economic_strain","mental_wellbeing"]`), which is only needed if a label name contains a comma.
 - Empty or missing cells are parsed as `[]`.
 - If `allow_multilabel: false`, any cell containing more than one label raises an error.
 - All labels are validated against the configured label universe; unknown labels raise an error.
@@ -357,13 +351,13 @@ Example:
 
 ```csv id="a4w8n0"
 id,rater_1,rater_2
-001,economic_strain,"[""economic_strain"",""mental_wellbeing""]"
+001,economic_strain,"economic_strain, mental_wellbeing"
 002,trust_in_institutions,trust_in_institutions
 ```
 
 Key points:
 - ICR mode works with one rater column: reliability is then computed between that rater and the LLM (because the pipeline adds the LLM as an additional coder). “Humans-only” reliability requires ≥ 2 human raters.
-- Rater cells may contain single labels or JSON arrays (multi-label is permitted in ICR input).
+- Rater cells may contain one label or a comma-separated list (multi-label is permitted in ICR input).
 - Missing cells are treated as missing coder decisions: blank/NaN rater entries are excluded from agreement calculations, and any item must have at least two non-missing coders (within the coder subset being evaluated) to contribute to Krippendorff’s α.
 
 A `title` column is allowed for readability and is not treated as a rater.
