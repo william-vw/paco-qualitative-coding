@@ -1,0 +1,31 @@
+# PRECISE pilot, step 2: compare a saved run with coder A (no API calls).
+project_name: precise_pilot
+
+prompt_path: precise_prompt.txt
+text_dir: precise_pilot
+hand_coded_validation_path: precise_pilot.csv
+labels_txt_path: precise_labels.txt
+
+llm: gpt-6.2-astra
+temperature: 1.0  # gpt-6.2-astra only accepts 1
+# Section 1 (context) of the PRECISE coding prompt.
+model_role: |-
+  You are a research assistant helping code the studies included in a scoping review on digital technologies that support emotional intelligence (EI) and mental resilience. Each included paper describes, evaluates or specifies a digital system.
+
+  You will code each paper against the PRECISE framework, which classifies what a digital system does for its user into 7 functional roles: Predict, Recognize, Evaluate, Connect, Instruct, Support and Engage. Your codes are a first pass. A human researcher will verify every decision against the paper, so accuracy and traceable evidence matter.
+
+  The unit of coding is the paper. Roles are not mutually exclusive: a paper can receive any number of roles, including all 7 or none.
+
+batch_size: 1
+max_retries: 3
+
+validation_mode: true
+allow_multilabel: true
+
+detailed_output: true
+hallucination_check: true
+dehyphenate: true
+prompt_version: "v0.1"
+
+# Replace with the raw_output.jsonl written by precise_pilot_code.yaml.
+canonical_raw_path: outputs/precise_pilot/results/run_REPLACE_ME/raw_output.jsonl
