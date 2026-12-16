@@ -656,7 +656,7 @@ With `detailed_output: true` the model returns, for every paper, a decision for 
 
 ```yaml
 detailed_output: true        # requires allow_multilabel: true
-prompt_version: "v0.2"       # free text, recorded with every run
+prompt_version: "v0.1"       # free text, recorded with every run
 dehyphenate: true            # ignore line-break hyphenation in the source when checking evidence
 hallucination_check: true    # also writes hallucinations.log; allowed in prediction-only mode here
 batch_size: 1                # one paper per call, in a fresh context (a warning is printed otherwise)

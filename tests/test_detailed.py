@@ -198,7 +198,7 @@ class PipelineTests(unittest.TestCase):
             "project_name": "x", "prompt_path": "p.txt", "text_dir": "t", "labels_txt_path": "l.txt",
             "llm": "gpt-4o", "batch_size": 1, "max_retries": 2, "allow_multilabel": True,
             "validation_mode": False, "detailed_output": True, "hallucination_check": True,
-            "prompt_version": "v0.2", **extra,
+            "prompt_version": "v0.1", **extra,
         }
         path = self.root / "configs/c.yaml"
         path.write_text(json.dumps(values))
@@ -229,7 +229,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(meta["retry_count"], 1)
         self.assertEqual(meta["item_count"], 1)
         self.assertEqual(meta["returned_models"], ["gpt-4o-fake"])
-        self.assertEqual(meta["prompt_version"], "v0.2")
+        self.assertEqual(meta["prompt_version"], "v0.1")
 
     def test_evaluation_only_keeps_filled_sheet(self):
         self.run_main(self.config(), [json.dumps({"items": [item()]})])

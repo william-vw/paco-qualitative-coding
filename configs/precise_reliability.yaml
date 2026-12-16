@@ -25,7 +25,7 @@ allow_multilabel: true
 detailed_output: true
 hallucination_check: true
 dehyphenate: true
-prompt_version: "v0.2"
+prompt_version: "v0.1"
 
 # Replace with the raw_output.jsonl of the run whose decisions were verified.
 canonical_raw_path: outputs/precise_full/results/run_REPLACE_ME/raw_output.jsonl
