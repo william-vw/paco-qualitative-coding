@@ -256,6 +256,37 @@ class PipelineTests(unittest.TestCase):
             PipelineConfig.from_yaml(self.config(detailed_output=False))
 
 
+class DefaultModeSchemaTests(unittest.TestCase):
+    def assert_strict(self, schema):
+        if schema.get("type") == "object":
+            self.assertFalse(schema["additionalProperties"])
+            self.assertEqual(schema["required"], list(schema["properties"]))
+            for child in schema["properties"].values():
+                self.assert_strict(child)
+        elif schema.get("type") == "array":
+            self.assert_strict(schema["items"])
+
+    def test_schema_and_replies(self):
+        obj = {"id": "p1", "labels": ["Predict"], "evidence_lines": ["q"]}
+        for reply in (json.dumps({"items": [obj]}), json.dumps([obj])):
+            client, calls = LLMClient("gpt-4o", 0.0, ""), []
+            fake = fake_openai([reply], calls)
+            with mock.patch.object(LLMClient, "client", property(lambda _: fake)):
+                preds, prompt = client.classify_batch(
+                    "Code this.", [{"id": "p1", "text": "q"}], allow_multilabel=True,
+                    label_universe=LABELS, include_evidence_lines=True,
+                )
+            self.assertEqual(preds, [obj])
+            self.assertIn('{"items": [ ... ]}', prompt)
+            schema = calls[0]["response_format"]["json_schema"]["schema"]
+            self.assertEqual(schema["type"], "object")
+            self.assertEqual(
+                list(schema["properties"]["items"]["items"]["properties"]), ["id", "labels", "evidence_lines"]
+            )
+            self.assert_strict(schema)
+            self.assert_strict(detailed.build_response_format(LABELS)["json_schema"]["schema"])
+
+
 class HistoryTests(unittest.TestCase):
     def test_columns_stay_aligned(self):
         from src.outputs import append_history_row

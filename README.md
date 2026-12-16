@@ -71,7 +71,7 @@ At a high level, the pipeline has two execution paths.
 
 2. Call the LLM to code items (unless you run in evaluation-only mode)
    - batching is controlled by `batch_size` (how many documents should be given at a single LLM API call)
-   - strict output format is enforced (JSON array with id and labels, to ensure safe interpretation of LLM coding results)
+   - strict output format is enforced (a JSON object listing id and labels per item, to ensure safe interpretation of LLM coding results)
 
 3. Evaluate results
    - Ground-truth mode if the validation CSV contains a single `labels` column
@@ -91,7 +91,7 @@ At a high level, the pipeline has two execution paths.
 
 2. Call the LLM to code items
    - batching is controlled by `batch_size`
-   - strict output format is enforced (JSON array with id and labels)
+   - strict output format is enforced (a JSON object listing id and labels per item)
 
 3. Write outputs
    - `raw_output.jsonl`
@@ -201,14 +201,14 @@ A practical prompt could include for example:
 You do not need to specify output-formatting rules yourself. At runtime, the pipeline appends a strict JSON contract to every batch prompt. This keeps your human-readable prompt clean while enforcing machine-checkable outputs. 
 
 ```text id="hxumws"
-Output only a single valid JSON array (from `[` to `]`) and nothing else (no markdown, no prose).
+Output only a single valid JSON object of the form {"items": [ ... ]} and nothing else (no markdown, no prose).
 
 Each element must be {"id": "<id>", "labels": ["<label>", ...]}.
 # If enabled by configuration, each element may also include:
 # - "evidence_lines": ["<verbatim quote from input>", ...]
 # - "explanation": "<brief rationale for label choice>"
 
-The batch has <BATCH_SIZE> items. Output exactly <BATCH_SIZE> objects, one per id.
+The batch has <BATCH_SIZE> items, so "items" holds exactly <BATCH_SIZE> objects, one per id.
 Include every id exactly once (no missing / extra ids).
 
 <Single-label mode: labels must contain exactly 1 label.>
@@ -234,10 +234,10 @@ Allowed labels (use exactly these spellings):
 - <LABEL_N>
 
 Examples (placeholders only; copy the structure, not the placeholder content):
-- Single-label structure: [{"id":"<ID_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]}]
-- Multi-label structure:  [{"id":"<ID_FROM_BATCH>","labels":["<ALLOWED_LABEL_1>","<ALLOWED_LABEL_2>"]}]
+- Single-label structure: {"items":[{"id":"<ID_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]}]}
+- Multi-label structure:  {"items":[{"id":"<ID_FROM_BATCH>","labels":["<ALLOWED_LABEL_1>","<ALLOWED_LABEL_2>"]}]}
 - Multi-item batch structure:
-  [{"id":"<ID_1_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]},{"id":"<ID_2_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]}]
+  {"items":[{"id":"<ID_1_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]},{"id":"<ID_2_FROM_BATCH>","labels":["<ALLOWED_LABEL>"]}]}
 ```
 
 Finally, the pipeline appends the INPUT payload as a JSON array of items. Each item includes id, and either text or separated sections (so it may include title ecetera if present in your project items).
@@ -691,8 +691,6 @@ python scripts/make_pilot_set.py               # pilot (5) and reliability (15) 
 
 **Tests** (no API calls): `python -m pytest tests`
 
-> Note: in default mode the structured-output schema uses a top-level array, which OpenAI's documentation says strict mode does not accept, so expect those calls to use the unstructured fallback (now logged).
-
 ---
 
 ## Metrics (with formulas)
@@ -870,7 +868,7 @@ Krippendorff’s $\alpha$ is computed using the general metric form with $\delta
   - Ensure the `id` values in your text JSON files match the `id` column in the validation CSV (or omit `id` in the JSON files and rely on filename stems).
 
 - **Model output parsing / validation errors**
-  - Keep `temperature: 0.0`, reduce `batch_size`, and increase `max_retries`. The pipeline requires a single valid JSON array with exactly one object per input id.
+  - Keep `temperature: 0.0`, reduce `batch_size`, and increase `max_retries`. The pipeline requires valid JSON with exactly one object per input id.
 
 ---
 

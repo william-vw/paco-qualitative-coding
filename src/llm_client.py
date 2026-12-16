@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 
 # Single canonical JSON-only instruction (kept short and unambiguous).
 JSON_CONTRACT_BASE = (
-    "Output only a single valid JSON array (from `[` to `]`) and nothing else (no markdown, no prose).\n"
+    'Output only a single valid JSON object of the form {"items": [ ... ]} and nothing else (no markdown, no prose).\n'
 )
 
 
@@ -42,10 +42,10 @@ def _build_json_contract(
 
     # ---- batch rule ----
     if batch_size <= 1:
-        batch_rule = "The batch has 1 item, so output a JSON array with exactly 1 object."
+        batch_rule = 'The batch has 1 item, so "items" holds exactly 1 object.'
     else:
         batch_rule = (
-            f"The batch has {batch_size} items. Output exactly {batch_size} objects, "
+            f'The batch has {batch_size} items, so "items" holds exactly {batch_size} objects, '
             "one per id. Include every id exactly once (no missing / extra ids)."
         )
 
@@ -71,16 +71,16 @@ def _build_json_contract(
         obj += "}"
         return obj
 
-    ex_single = "[" + _example_obj("<ID_FROM_BATCH>", '["<ALLOWED_LABEL>"]') + "]"
-    ex_multi = "[" + _example_obj("<ID_FROM_BATCH>", '["<ALLOWED_LABEL_1>","<ALLOWED_LABEL_2>"]') + "]"
+    def _wrap(*objs: str) -> str:
+        return '{"items":[' + ",".join(objs) + "]}"
+
+    ex_single = _wrap(_example_obj("<ID_FROM_BATCH>", '["<ALLOWED_LABEL>"]'))
+    ex_multi = _wrap(_example_obj("<ID_FROM_BATCH>", '["<ALLOWED_LABEL_1>","<ALLOWED_LABEL_2>"]'))
 
     if batch_size > 1:
-        ex_batch = (
-            "["
-            + _example_obj("<ID_1_FROM_BATCH>", '["<ALLOWED_LABEL>"]')
-            + ","
-            + _example_obj("<ID_2_FROM_BATCH>", '["<ALLOWED_LABEL>"]')
-            + "]"
+        ex_batch = _wrap(
+            _example_obj("<ID_1_FROM_BATCH>", '["<ALLOWED_LABEL>"]'),
+            _example_obj("<ID_2_FROM_BATCH>", '["<ALLOWED_LABEL>"]'),
         )
     else:
         ex_batch = ex_single
@@ -124,6 +124,28 @@ def _build_json_contract(
             examples,
         ]
     )
+
+
+def _build_response_format(*, include_evidence_lines: bool, include_explanation: bool) -> Dict[str, Any]:
+    """
+    Schema for default mode. OpenAI strict mode needs an object at the root,
+    every property required and no additional properties.
+    """
+    strings = {"type": "array", "items": {"type": "string"}}
+    properties: Dict[str, Any] = {"id": {"type": "string"}, "labels": strings}
+    if include_evidence_lines:
+        properties["evidence_lines"] = strings
+    if include_explanation:
+        properties["explanation"] = {"type": "string"}
+    items = {"type": "array", "items": detailed.strict_object(properties)}
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "batch_labels",
+            "schema": detailed.strict_object({"items": items}),
+            "strict": True,
+        },
+    }
 
 
 def _extract_json_array(text: str) -> str:
@@ -319,30 +341,13 @@ class LLMClient:
         messages.append({"role": "user", "content": full_prompt})
 
         # Prefer strict JSON via json_schema; fall back if unsupported
-        response_format_schema = {
-            "type": "json_schema",
-            "json_schema": {
-                "name": "batch_labels",
-                "schema": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "id": {"type": "string"},
-                            "labels": {"type": "array", "items": {"type": "string"}},
-                            "evidence_lines": {"type": "array", "items": {"type": "string"}},
-                            "explanation": {"type": "string"},
-                        },
-                        "required": ["id", "labels"],
-                        "additionalProperties": True,
-                    },
-                },
-                "strict": True,
-            },
-        }
-
         if detailed_output:
             response_format_schema = detailed.build_response_format(label_universe)
+        else:
+            response_format_schema = _build_response_format(
+                include_evidence_lines=include_evidence_lines,
+                include_explanation=include_explanation,
+            )
 
         try:
             resp = self.client.chat.completions.create(
@@ -381,8 +386,11 @@ class LLMClient:
             parsed = json.loads(candidate)
             content = candidate
 
+        # A bare array is still accepted, e.g. from the unstructured fallback.
+        if isinstance(parsed, dict):
+            parsed = parsed.get("items")
         if not isinstance(parsed, list):
-            raise ValueError("Top-level JSON must be a list")
+            raise ValueError('Expected {"items": [...]}')
 
         returned_ids = [str(x.get("id", "")).strip() for x in parsed]
         if len(returned_ids) != len(set(returned_ids)):

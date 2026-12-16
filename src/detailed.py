@@ -92,7 +92,7 @@ def build_contract(*, batch_size: int, label_universe: List[str]) -> str:
     )
 
 
-def _obj(properties: Dict[str, Any]) -> Dict[str, Any]:
+def strict_object(properties: Dict[str, Any]) -> Dict[str, Any]:
     """Object schema that satisfies OpenAI strict mode."""
     return {
         "type": "object",
@@ -105,7 +105,7 @@ def _obj(properties: Dict[str, Any]) -> Dict[str, Any]:
 def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
     roles = role_labels(label_universe)
     string = {"type": "string"}
-    role = _obj(
+    role = strict_object(
         {
             "decision": {"type": "string", "enum": list(DECISIONS)},
             "borderline": {"type": "boolean"},
@@ -113,13 +113,13 @@ def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
             "explanation": string,
         }
     )
-    item = _obj(
+    item = strict_object(
         {
             "id": string,
             "system": string,
             "functions": {
                 "type": "array",
-                "items": _obj(
+                "items": strict_object(
                     {
                         "function": string,
                         "goal": string,
@@ -127,7 +127,7 @@ def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
                     }
                 ),
             },
-            "roles": _obj({label: role for label in roles}),
+            "roles": strict_object({label: role for label in roles}),
             "notes": {"type": ["string", "null"]},
         }
     )
@@ -135,7 +135,7 @@ def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
         "type": "json_schema",
         "json_schema": {
             "name": "detailed_labels",
-            "schema": _obj({"items": {"type": "array", "items": item}}),
+            "schema": strict_object({"items": {"type": "array", "items": item}}),
             "strict": True,
         },
     }
