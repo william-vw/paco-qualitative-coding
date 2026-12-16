@@ -1,0 +1,22 @@
+# PRECISE full run: all 51 papers, prediction only.
+project_name: precise_full
+
+prompt_path: precise_prompt.txt
+text_dir: precise_all
+labels_txt_path: precise_labels.txt
+
+llm: gpt-4o
+temperature: 0
+# TODO: paste section 1 (context) of the PRECISE coding prompt here.
+model_role: ""
+
+batch_size: 1
+max_retries: 3
+
+validation_mode: false
+allow_multilabel: true
+
+detailed_output: true
+hallucination_check: true
+dehyphenate: true
+prompt_version: "v0.2"
