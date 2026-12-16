@@ -650,7 +650,7 @@ In this mode, the pipeline:
 
 ## Detailed output mode
 
-With `detailed_output: true` the model returns, for every paper, a decision for **every** label with a borderline flag, its own verbatim evidence and an explanation, plus a list of the system's functions. It is meant for workflows where a human verifies each decision. It is off by default.
+With `detailed_output: true` the model returns, for every paper, a decision for **every** label with a borderline flag, its own verbatim evidence and an explanation, plus a list of the system's features. It is meant for workflows where a human verifies each decision. It is off by default.
 
 ```yaml
 detailed_output: true        # requires allow_multilabel: true
@@ -662,9 +662,11 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 
 `include_evidence_lines` and `include_explanation` are implied. PACO appends its own output contract to your prompt, so the prompt itself should not describe an output format.
 
-**Retries and warnings.** Invalid JSON, a missing or extra id, a missing or unknown role key, a decision other than `present`/`absent`, or a wrongly typed field is retried. Inconsistencies are only logged to `warnings.log`: `functions` and `roles` disagreeing, a present role without evidence, or an absent role with evidence.
+**Response fields.** Each object has `id`, `system`, `features` (a list of `{"description", "codes"}`), `codes` (one `{"decision", "borderline", "evidence", "explanation"}` per label) and `notes`. The names fit any codebook; your prompt explains what counts as a feature.
 
-**Derived fields.** `labels` are the roles marked `present` (`["n/a"]` if none) and `evidence_lines` combines all roles' evidence. Metrics are computed from `labels` as before.
+**Retries and warnings.** Invalid JSON, a missing or extra id, a missing or unknown label key, a decision other than `present`/`absent`, or a wrongly typed field is retried. Inconsistencies are only logged to `warnings.log`: `features` and `codes` disagreeing, a present label without evidence, or an absent label with evidence.
+
+**Derived fields.** `labels` are the labels marked `present` (`["n/a"]` if none) and `evidence_lines` combines all labels' evidence. Metrics are computed from `labels` as before.
 
 **Outputs** (in the run directory, in validation and prediction-only mode):
 
@@ -672,10 +674,10 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 |---|---|
 | `raw_output.jsonl` | full detailed object per paper, plus `labels` and `evidence_lines` |
 | `LLM_classification.csv` | unchanged |
-| `verification_sheet.csv` | one row per paper × role, with empty `coder_a_decision` and `coder_a_reason` columns |
+| `verification_sheet.csv` | one row per paper × label (column `code`), with empty `coder_a_decision` and `coder_a_reason` columns |
 | `warnings.log` | consistency warnings, evidence-check notes and structured-output fallbacks |
 
-`evidence_verbatim_ok` is checked per role against the paper's `text` (or its joined `sections` if `text` is empty). Trailing periods and ellipses on a quote are ignored. A role without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
+`evidence_verbatim_ok` is checked per label against the paper's `text` (or its joined `sections` if `text` is empty). Trailing periods and ellipses on a quote are ignored. A label without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
 
 **Every mode** now writes `run_metadata.json`: timestamp, full config, `prompt_version`, SHA-256 of the prompt file and of `model_role`, requested and returned model, temperature, item count, retry count and warning count.
 

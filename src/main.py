@@ -365,10 +365,10 @@ def _write_detailed_outputs(
     logger: RunLogger | None,
 ) -> int:
     """Write verification_sheet.csv and warnings.log; return the warning count."""
-    if not all("roles" in p and "functions" in p for p in predictions):
+    if not all("codes" in p and "features" in p for p in predictions):
         raise ValueError(
-            "detailed_output is true, but the predictions have no per-role results. "
-            "canonical_raw_path must come from a detailed_output run."
+            "detailed_output is true, but the predictions have no 'codes' and 'features'. "
+            "canonical_raw_path must come from a detailed_output run with the current field names."
         )
 
     evidence_ok, mismatches, check_warnings = detailed.check_evidence(
@@ -753,7 +753,7 @@ def main() -> None:
 
     assert logger is not None
 
-    if not cfg.detailed_output:  # detailed mode runs its per-role check above
+    if not cfg.detailed_output:  # detailed mode runs its per-label check above
         _maybe_run_hallucination_check(
             cfg=cfg,
             is_icr=is_icr,

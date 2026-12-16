@@ -32,8 +32,8 @@ def item(pid="p1", present=("Predict",), **overrides):
     out = {
         "id": pid,
         "system": "A system",
-        "functions": [{"function": "f", "goal": "g", "roles": list(present)}],
-        "roles": roles,
+        "features": [{"description": "f", "codes": list(present)}],
+        "codes": roles,
         "notes": None,
     }
     out.update(overrides)
@@ -74,18 +74,18 @@ class ParsingTests(unittest.TestCase):
 
     def test_missing_and_unknown_role_key(self):
         missing = item()
-        del missing["roles"]["Support"]
-        self.assert_structural(json.dumps({"items": [missing]}), "role keys mismatch")
+        del missing["codes"]["Support"]
+        self.assert_structural(json.dumps({"items": [missing]}), "label keys mismatch")
         unknown = item()
-        unknown["roles"]["n/a"] = unknown["roles"]["Support"]
-        self.assert_structural(json.dumps({"items": [unknown]}), "role keys mismatch")
+        unknown["codes"]["n/a"] = unknown["codes"]["Support"]
+        self.assert_structural(json.dumps({"items": [unknown]}), "label keys mismatch")
 
     def test_invalid_decision_and_borderline(self):
         bad = item()
-        bad["roles"]["Predict"]["decision"] = "maybe"
+        bad["codes"]["Predict"]["decision"] = "maybe"
         self.assert_structural(json.dumps({"items": [bad]}), "invalid decision")
         bad = item()
-        bad["roles"]["Predict"]["borderline"] = "false"
+        bad["codes"]["Predict"]["borderline"] = "false"
         self.assert_structural(json.dumps({"items": [bad]}), "borderline")
 
 
@@ -94,27 +94,27 @@ class WarningTests(unittest.TestCase):
         return "\n".join(detailed.consistency_warnings(parse(raw)))
 
     def test_function_role_not_present(self):
-        raw = item(functions=[{"function": "f", "goal": "g", "roles": ["Predict", "Support"]}])
-        self.assertIn("'Support' is listed in functions but not present", self.warnings(raw))
+        raw = item(features=[{"description": "f", "codes": ["Predict", "Support"]}])
+        self.assertIn("'Support' is listed in features but not present", self.warnings(raw))
 
     def test_present_role_not_in_functions(self):
-        self.assertIn("present in roles but not listed", self.warnings(item(functions=[])))
+        self.assertIn("present in codes but not listed", self.warnings(item(features=[])))
 
     def test_present_without_evidence(self):
         raw = item()
-        raw["roles"]["Predict"]["evidence"] = []
+        raw["codes"]["Predict"]["evidence"] = []
         self.assertIn("'Predict' is present but has no evidence", self.warnings(raw))
 
     def test_absent_with_evidence(self):
         raw = item()
-        raw["roles"]["Support"]["evidence"] = ["x"]
+        raw["codes"]["Support"]["evidence"] = ["x"]
         self.assertIn("'Support' is absent but has evidence", self.warnings(raw))
 
 
 class EvidenceTests(unittest.TestCase):
     def check(self, quote, paper, dehyphenate=False):
         raw = item()
-        raw["roles"]["Predict"]["evidence"] = [quote]
+        raw["codes"]["Predict"]["evidence"] = [quote]
         return detailed.check_evidence(parse(raw), [{"id": "p1", **paper}], dehyphenate=dehyphenate)
 
     def test_per_role_result_and_no_mutation(self):
@@ -125,7 +125,7 @@ class EvidenceTests(unittest.TestCase):
         )
         self.assertTrue(ok[("p1", "Predict")])
         self.assertFalse(ok[("p1", "Support")])
-        self.assertEqual(mismatches, ["[id=p1] [role=Support] hallucinated evidence: Support quote"])
+        self.assertEqual(mismatches, ["[id=p1] [code=Support] hallucinated evidence: Support quote"])
         self.assertEqual(json.dumps(preds), before)
 
     def test_dehyphenation(self):
@@ -156,7 +156,7 @@ class EvidenceTests(unittest.TestCase):
 class SheetTests(unittest.TestCase):
     def test_layout(self):
         raw = item(notes="n")
-        raw["roles"]["Predict"]["evidence"] = ["one, é", "two"]
+        raw["codes"]["Predict"]["evidence"] = ["one, é", "two"]
         preds = parse(raw)
         ok = {("p1", r): r != "Predict" for r in ROLES}
         with tempfile.TemporaryDirectory() as tmp:
@@ -166,7 +166,7 @@ class SheetTests(unittest.TestCase):
                 rows = list(csv.reader(f))
         self.assertEqual(
             ",".join(rows[0]),
-            "id,role,llm_decision,borderline,evidence,evidence_verbatim_ok,explanation,"
+            "id,code,llm_decision,borderline,evidence,evidence_verbatim_ok,explanation,"
             "system,notes,coder_a_decision,coder_a_reason",
         )
         self.assertEqual([r[1] for r in rows[1:]], ROLES)
@@ -234,7 +234,7 @@ class PipelineTests(unittest.TestCase):
         [run_dir] = (self.root / "outputs/x/results").glob("run_*")
         raw = json.loads((run_dir / "raw_output.jsonl").read_text())
         self.assertEqual(raw["labels"], ["Predict"])
-        self.assertIn("roles", raw)
+        self.assertIn("codes", raw)
         for name in ("LLM_classification.csv", "verification_sheet.csv", "warnings.log", "hallucinations.log"):
             self.assertTrue((run_dir / name).exists(), name)
         meta = json.loads((run_dir / "run_metadata.json").read_text())
@@ -297,6 +297,13 @@ class DefaultModeSchemaTests(unittest.TestCase):
             )
             self.assert_strict(schema)
             self.assert_strict(detailed.build_response_format(LABELS)["json_schema"]["schema"])
+
+
+class ContractTests(unittest.TestCase):
+    def test_contract_names_no_codebook_content(self):
+        contract = detailed.build_contract(batch_size=1, label_universe=["A", "B", "n/a"]).lower()
+        for word in ("role", "function", "goal", "categor", "characteristic"):
+            self.assertNotIn(word, contract)
 
 
 class HistoryTests(unittest.TestCase):

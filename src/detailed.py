@@ -3,7 +3,7 @@ Detailed per-label output mode (``detailed_output: true``).
 
 The model returns, per paper, a decision, borderline flag, evidence and
 explanation for every label. This module holds the output contract, the JSON
-schema, parsing/validation, the per-role evidence check and the verification
+schema, parsing/validation, the per-label evidence check and the verification
 sheet. PACO's usual ``labels`` and ``evidence_lines`` are derived from it, so
 evaluation is unchanged.
 """
@@ -22,7 +22,7 @@ DECISIONS = ("present", "absent")
 
 VERIFICATION_COLUMNS = [
     "id",
-    "role",
+    "code",
     "llm_decision",
     "borderline",
     "evidence",
@@ -35,7 +35,7 @@ VERIFICATION_COLUMNS = [
 ]
 
 
-def role_labels(label_universe: List[str]) -> List[str]:
+def code_labels(label_universe: List[str]) -> List[str]:
     return [x for x in label_universe if x != "n/a"]
 
 
@@ -43,16 +43,16 @@ def role_labels(label_universe: List[str]) -> List[str]:
 
 
 def build_contract(*, batch_size: int, label_universe: List[str]) -> str:
-    roles = role_labels(label_universe)
+    codes = code_labels(label_universe)
     example = {
         "items": [
             {
                 "id": "<ID_FROM_INPUT>",
                 "system": "<name or one-line description of the digital system(s)>",
-                "functions": [
-                    {"function": "<documented function>", "goal": "<immediate purpose>", "roles": ["<label>"]}
+                "features": [
+                    {"description": "<one documented feature>", "codes": ["<label>"]}
                 ],
-                "roles": {
+                "codes": {
                     "<label>": {
                         "decision": "present | absent",
                         "borderline": False,
@@ -79,15 +79,15 @@ def build_contract(*, batch_size: int, label_universe: List[str]) -> str:
             "Each object has this shape (placeholders only; copy the structure, not the content):",
             json.dumps(example, indent=2),
             "Rules:",
-            '- "roles" must contain every label listed below as a key, and no other keys.',
+            '- "codes" must contain every label listed below as a key, and no other keys.',
             '- "decision" is "present" or "absent". "borderline" is true or false.',
             '- "evidence" holds verbatim quotes copied exactly from the input text. '
-            "Give at least one for a present role and an empty list for an absent role.",
-            '- "functions[].roles" uses the same labels; a role appears there if and only if it is "present".',
+            "Give at least one for a present label and an empty list for an absent label.",
+            '- "features[].codes" uses the same labels; a label appears there if and only if it is "present".',
             '- "notes" is optional; use null if there is nothing to add.',
             "- Copy each label verbatim; do not rephrase.",
             "Labels (use exactly these spellings):",
-            *[f"- {x}" for x in roles],
+            *[f"- {x}" for x in codes],
         ]
     )
 
@@ -103,9 +103,9 @@ def strict_object(properties: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
-    roles = role_labels(label_universe)
+    codes = code_labels(label_universe)
     string = {"type": "string"}
-    role = strict_object(
+    code = strict_object(
         {
             "decision": {"type": "string", "enum": list(DECISIONS)},
             "borderline": {"type": "boolean"},
@@ -117,17 +117,16 @@ def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
         {
             "id": string,
             "system": string,
-            "functions": {
+            "features": {
                 "type": "array",
                 "items": strict_object(
                     {
-                        "function": string,
-                        "goal": string,
-                        "roles": {"type": "array", "items": {"type": "string", "enum": roles}},
+                        "description": string,
+                        "codes": {"type": "array", "items": {"type": "string", "enum": codes}},
                     }
                 ),
             },
-            "roles": strict_object({label: role for label in roles}),
+            "codes": strict_object({label: code for label in codes}),
             "notes": {"type": ["string", "null"]},
         }
     )
@@ -158,46 +157,46 @@ def _extract_json(text: str) -> Any:
 
 def _normalize_item(item: Dict[str, Any], label_universe: List[str]) -> Dict[str, Any]:
     pid = str(item["id"]).strip()
-    expected = role_labels(label_universe)
+    expected = code_labels(label_universe)
 
-    roles = item.get("roles")
-    if not isinstance(roles, dict):
-        raise ValueError(f"id={pid}: 'roles' must be an object")
-    missing = [x for x in expected if x not in roles]
-    unknown = [x for x in roles if x not in expected]
+    codes = item.get("codes")
+    if not isinstance(codes, dict):
+        raise ValueError(f"id={pid}: 'codes' must be an object")
+    missing = [x for x in expected if x not in codes]
+    unknown = [x for x in codes if x not in expected]
     if missing or unknown:
-        raise ValueError(f"id={pid}: role keys mismatch. missing={missing} unknown={unknown}")
+        raise ValueError(f"id={pid}: label keys mismatch. missing={missing} unknown={unknown}")
 
     for label in expected:
-        role = roles[label]
-        if not isinstance(role, dict):
-            raise ValueError(f"id={pid}: role '{label}' must be an object")
-        if role.get("decision") not in DECISIONS:
-            raise ValueError(f"id={pid}: role '{label}' has invalid decision {role.get('decision')!r}")
-        if not isinstance(role.get("borderline"), bool):
-            raise ValueError(f"id={pid}: role '{label}' borderline must be true or false")
-        ev = role.get("evidence")
+        code = codes[label]
+        if not isinstance(code, dict):
+            raise ValueError(f"id={pid}: label '{label}' must be an object")
+        if code.get("decision") not in DECISIONS:
+            raise ValueError(f"id={pid}: label '{label}' has invalid decision {code.get('decision')!r}")
+        if not isinstance(code.get("borderline"), bool):
+            raise ValueError(f"id={pid}: label '{label}' borderline must be true or false")
+        ev = code.get("evidence")
         if not isinstance(ev, list) or not all(isinstance(x, str) for x in ev):
-            raise ValueError(f"id={pid}: role '{label}' evidence must be a list of strings")
-        if not isinstance(role.get("explanation"), str):
-            raise ValueError(f"id={pid}: role '{label}' explanation must be a string")
+            raise ValueError(f"id={pid}: label '{label}' evidence must be a list of strings")
+        if not isinstance(code.get("explanation"), str):
+            raise ValueError(f"id={pid}: label '{label}' explanation must be a string")
 
-    functions = item.get("functions")
-    if not isinstance(functions, list) or not all(
-        isinstance(f, dict) and isinstance(f.get("roles"), list) for f in functions
+    features = item.get("features")
+    if not isinstance(features, list) or not all(
+        isinstance(f, dict) and isinstance(f.get("codes"), list) for f in features
     ):
-        raise ValueError(f"id={pid}: 'functions' must be a list of objects with a 'roles' list")
+        raise ValueError(f"id={pid}: 'features' must be a list of objects with a 'codes' list")
 
     out = dict(item)
     out["id"] = pid
-    out["roles"] = {
-        label: {**roles[label], "evidence": trim_dedup_str_list(roles[label]["evidence"])} for label in expected
+    out["codes"] = {
+        label: {**codes[label], "evidence": trim_dedup_str_list(codes[label]["evidence"])} for label in expected
     }
 
-    labels = [x for x in expected if out["roles"][x]["decision"] == "present"]
+    labels = [x for x in expected if out["codes"][x]["decision"] == "present"]
     out["labels"] = labels or ["n/a"]
     out["evidence_lines"] = trim_dedup_str_list(
-        [line for x in expected for line in out["roles"][x]["evidence"]]
+        [line for x in expected for line in out["codes"][x]["evidence"]]
     )
     return out
 
@@ -225,23 +224,23 @@ def consistency_warnings(predictions: List[Dict[str, Any]]) -> List[str]:
     out: List[str] = []
     for pred in predictions:
         pid = pred["id"]
-        listed = {str(r) for f in pred["functions"] for r in f["roles"]}
-        for label in sorted(listed - set(pred["roles"])):
-            out.append(f"[id={pid}] role '{label}' listed in functions is not a known label")
-        for label, role in pred["roles"].items():
-            present = role["decision"] == "present"
+        listed = {str(c) for f in pred["features"] for c in f["codes"]}
+        for label in sorted(listed - set(pred["codes"])):
+            out.append(f"[id={pid}] label '{label}' listed in features is not a known label")
+        for label, code in pred["codes"].items():
+            present = code["decision"] == "present"
             if label in listed and not present:
-                out.append(f"[id={pid}] role '{label}' is listed in functions but not present in roles")
+                out.append(f"[id={pid}] label '{label}' is listed in features but not present in codes")
             if present and label not in listed:
-                out.append(f"[id={pid}] role '{label}' is present in roles but not listed in functions")
-            if present and not role["evidence"]:
-                out.append(f"[id={pid}] role '{label}' is present but has no evidence")
-            if not present and role["evidence"]:
-                out.append(f"[id={pid}] role '{label}' is absent but has evidence")
+                out.append(f"[id={pid}] label '{label}' is present in codes but not listed in features")
+            if present and not code["evidence"]:
+                out.append(f"[id={pid}] label '{label}' is present but has no evidence")
+            if not present and code["evidence"]:
+                out.append(f"[id={pid}] label '{label}' is absent but has evidence")
     return out
 
 
-# ---------- Per-role evidence check ----------
+# ---------- Per-label evidence check ----------
 
 
 def _source_text(paper: Dict[str, Any]) -> tuple[str, bool]:
@@ -260,10 +259,10 @@ def check_evidence(
     dehyphenate: bool,
 ) -> tuple[Dict[tuple, bool], List[str], List[str]]:
     """
-    Check each role's evidence against that paper's text.
+    Check each label's evidence against that paper's text.
 
     Returns ({(id, label): ok}, mismatch lines, warnings). Predictions are not
-    modified. A role without evidence counts as ok (there is nothing to flag).
+    modified. A label without evidence counts as ok (there is nothing to flag).
     """
     by_id = {str(p["id"]): p for p in papers}
     ok: Dict[tuple, bool] = {}
@@ -279,10 +278,10 @@ def check_evidence(
             warnings.append(f"[id={pid}] evidence check: 'text' is empty; compared against joined sections")
         variants = source_variants(text, dehyphenate=dehyphenate)
 
-        for label, role in pred["roles"].items():
-            missing = [line for line in role["evidence"] if not quote_in_source(line, variants)]
+        for label, code in pred["codes"].items():
+            missing = [line for line in code["evidence"] if not quote_in_source(line, variants)]
             ok[(pid, label)] = not missing
-            mismatches.extend(f"[id={pid}] [role={label}] hallucinated evidence: {line}" for line in missing)
+            mismatches.extend(f"[id={pid}] [code={label}] hallucinated evidence: {line}" for line in missing)
 
     return ok, mismatches, warnings
 
@@ -303,16 +302,16 @@ def write_verification_sheet(
         writer = csv.DictWriter(f, fieldnames=VERIFICATION_COLUMNS)
         writer.writeheader()
         for pred in predictions:
-            for label, role in pred["roles"].items():
+            for label, code in pred["codes"].items():
                 writer.writerow(
                     {
                         "id": pred["id"],
-                        "role": label,
-                        "llm_decision": role["decision"],
-                        "borderline": _flag(role["borderline"]),
-                        "evidence": " || ".join(role["evidence"]),
+                        "code": label,
+                        "llm_decision": code["decision"],
+                        "borderline": _flag(code["borderline"]),
+                        "evidence": " || ".join(code["evidence"]),
                         "evidence_verbatim_ok": _flag(evidence_ok[(str(pred["id"]), label)]),
-                        "explanation": role["explanation"],
+                        "explanation": code["explanation"],
                         "system": pred.get("system") or "",
                         "notes": pred.get("notes") or "",
                         "coder_a_decision": "",
