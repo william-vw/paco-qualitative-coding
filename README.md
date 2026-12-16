@@ -436,8 +436,8 @@ hand_coded_validation_path: my_validation.csv
 labels_txt_path: my_labels.txt
 
 # Model / runtime
-llm: gpt-4.1-nano
-temperature: 0.0
+llm: gpt-6.2-astra
+temperature: 1.0           # gpt-6.2-astra only accepts 1
 model_role: "You are a careful qualitative coder."
 
 batch_size: 5
@@ -468,8 +468,8 @@ text_dir: my_texts
 labels_txt_path: my_labels.txt
 
 # Model / runtime
-llm: gpt-4.1-nano
-temperature: 0.0
+llm: gpt-6.2-astra
+temperature: 1.0           # gpt-6.2-astra only accepts 1
 model_role: "You are a careful qualitative coder."
 
 batch_size: 5
