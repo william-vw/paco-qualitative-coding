@@ -7,7 +7,7 @@ Work through these steps in order.
 3. **Characterize the identified functions.** For each identified function, state its goal (why the system does it) and its function (what the system does). These will be the primary decision criteria.
 4. **Match functions to roles.** 
 Match the identified functions to the roles described in the codebook below, including the role's described goal, function and inclusion rule. Use the hint, if present, to avoid known pitfalls. Use the example and typical profile only as illustrations, not as requirements. Then apply the boundary rules to exclude roles that do not fit. One function can map to more than one role if it clearly serves more than one immediate purpose.
-5. **Decide each role.** For each of the 7 roles, decide "present" or "absent". A role is present if at least one documented function meets its inclusion rule after the boundary rules are applied.
+5. **Decide each role.** For each of the 7 roles, decide "present" or "absent". A role is present if at least one documented function matches the role after the boundary rules are applied.
 6. **Attach evidence.** For every matched role, copy the associated evidence lines word for word from the paper that show the function.
 7. **Check your evidence.** Check that each evidence line actually describes a system function, and not background, related work, discussion, limitations or future work.
 
