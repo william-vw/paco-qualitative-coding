@@ -366,6 +366,8 @@ Key points:
 - Rater cells may contain single labels or JSON arrays (multi-label is permitted in ICR input).
 - Missing cells are treated as missing coder decisions: blank/NaN rater entries are excluded from agreement calculations, and any item must have at least two non-missing coders (within the coder subset being evaluated) to contribute to Krippendorff’s α.
 
+A `title` column is allowed for readability and is not treated as a rater.
+
 ### How evaluation mode is inferred
 
 This rule applies only when `validation_mode: true`:

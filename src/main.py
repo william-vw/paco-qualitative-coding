@@ -55,7 +55,7 @@ def _detect_icr_mode(csv_path: Path) -> bool:
         return False  # gold evaluation
 
     # rater-style: all columns except 'id' are raters (need at least one)
-    rater_cols = [c for c in cols if c != "id"]
+    rater_cols = [c for c in cols if c not in ("id", "title")]
     if len(rater_cols) >= 1:
         return True
 

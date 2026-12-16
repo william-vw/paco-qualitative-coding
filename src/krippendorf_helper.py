@@ -62,8 +62,8 @@ def load_rater_style_validation(
     # Canonicalize id column name
     df = ensure_id_column(df, context="Rater CSV")
 
-    # Identify rater columns: all except 'id'
-    raters = [c for c in df.columns if c != "id"]
+    # Identify rater columns: all except 'id' and the descriptive 'title'
+    raters = [c for c in df.columns if c not in ("id", "title")]
     if not raters:
         raise ValueError("Rater CSV must contain at least one rater column besides 'id'")
 
