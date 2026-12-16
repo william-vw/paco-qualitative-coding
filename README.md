@@ -30,6 +30,7 @@ Everything is controlled via a **single YAML configuration file**.
 - [Running the pipeline](#running-the-pipeline)
 - [Outputs](#outputs)
 - [Optional features](#optional-features)
+- [Detailed output mode](#detailed-output-mode)
 - [Metrics (with formulas)](#metrics-with-formulas)
 - [Troubleshooting](#troubleshooting)
 - [Minimal checklist (recommended workflow)](#minimal-checklist-recommended-workflow)
@@ -646,6 +647,51 @@ In this mode, the pipeline:
 - performs no evaluation
 - writes no logs
 - appends no `run_history.csv` row
+
+---
+
+## Detailed output mode
+
+With `detailed_output: true` the model returns, for every paper, a decision for **every** label with a borderline flag, its own verbatim evidence and an explanation, plus a list of the system's functions. It is meant for workflows where a human verifies each decision. It is off by default.
+
+```yaml
+detailed_output: true        # requires allow_multilabel: true
+prompt_version: "v0.2"       # free text, recorded with every run
+dehyphenate: true            # ignore line-break hyphenation in the source when checking evidence
+hallucination_check: true    # also writes hallucinations.log; allowed in prediction-only mode here
+batch_size: 1                # one paper per call, in a fresh context (a warning is printed otherwise)
+```
+
+`include_evidence_lines` and `include_explanation` are implied. PACO appends its own output contract to your prompt, so the prompt itself should not describe an output format.
+
+**Retries and warnings.** Invalid JSON, a missing or extra id, a missing or unknown role key, a decision other than `present`/`absent`, or a wrongly typed field is retried. Inconsistencies are only logged to `warnings.log`: `functions` and `roles` disagreeing, a present role without evidence, or an absent role with evidence.
+
+**Derived fields.** `labels` are the roles marked `present` (`["n/a"]` if none) and `evidence_lines` combines all roles' evidence. Metrics are computed from `labels` as before.
+
+**Outputs** (in the run directory, in validation and prediction-only mode):
+
+| File | Content |
+|---|---|
+| `raw_output.jsonl` | full detailed object per paper, plus `labels` and `evidence_lines` |
+| `LLM_classification.csv` | unchanged |
+| `verification_sheet.csv` | one row per paper × role, with empty `coder_a_decision` and `coder_a_reason` columns |
+| `warnings.log` | consistency warnings, evidence-check notes and structured-output fallbacks |
+
+`evidence_verbatim_ok` is checked per role against the paper's `text` (or its joined `sections` if `text` is empty). A role without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
+
+**Every mode** now writes `run_metadata.json`: timestamp, full config, `prompt_version`, SHA-256 of the prompt file and of `model_role`, requested and returned model, temperature, item count, retry count and warning count.
+
+**Converting PDFs** (optional helpers):
+
+```bash
+pip install -r scripts/requirements.txt
+python scripts/pdf_to_paco.py "<PDF folder>"   # -> data/text/precise_converted/
+python scripts/make_pilot_set.py               # pilot (5) and reliability (15) draws, seed recorded
+```
+
+**Tests** (no API calls): `python -m pytest tests`
+
+> Note: in default mode the structured-output schema uses a top-level array, which OpenAI's documentation says strict mode does not accept, so expect those calls to use the unstructured fallback (now logged).
 
 ---
 
