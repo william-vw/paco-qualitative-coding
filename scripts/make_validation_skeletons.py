@@ -6,7 +6,7 @@ Write empty coding sheets for the pilot and reliability papers.
 
 Reads data/samples.json (from select_samples.py) and writes
 data/validation/<prefix>_pilot.csv and <prefix>_reliability.csv with the paper
-ids, titles and empty coder columns. A file that already holds codes is never
+ids and empty coder columns. A file that already holds codes is never
 overwritten.
 """
 
@@ -29,13 +29,13 @@ def _nfc(s: str) -> str:
     return unicodedata.normalize("NFC", s)
 
 
-def load_papers(text_dir: Path) -> dict[str, tuple[str, str]]:
-    """NFC id -> (id as PACO sees it, title) from the converted JSON files."""
+def load_papers(text_dir: Path) -> dict[str, str]:
+    """NFC id -> id as PACO sees it, from the converted JSON files."""
     papers = {}
     for path in text_dir.glob("*.json"):
         obj = json.loads(path.read_text(encoding="utf-8"))
         pid = str(obj.get("id", path.stem)).strip()
-        papers[_nfc(pid)] = (pid, str(obj.get("title") or pid))
+        papers[_nfc(pid)] = pid
     return papers
 
 
@@ -62,9 +62,9 @@ def write_skeletons(samples: dict, papers: dict, out_dir: Path, prefix: str) -> 
         # utf-8-sig so that Excel reads accented and curly characters in ids correctly
         with open(path, "w", encoding="utf-8-sig", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["id", "title", *coders])
+            writer.writerow(["id", *coders])
             for sample_id in samples[name]:
-                writer.writerow([*papers[_nfc(sample_id)], *[""] * len(coders)])
+                writer.writerow([papers[_nfc(sample_id)], *[""] * len(coders)])
         written.append(path)
     return written
 

@@ -7,15 +7,15 @@ from src.krippendorf_helper import compute_icr_alpha
 from src.main import _detect_icr_mode
 
 SAMPLES = {"pilot": ["a, b"], "reliability": ["c"]}
-PAPERS = {"a, b": ("a, b", "A, B"), "c": ("c", "C")}
+PAPERS = {"a, b": "a, b", "c": "c"}
 
 
 class SkeletonTests(unittest.TestCase):
     def test_layout_evaluation_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
             pilot, reliability = write_skeletons(SAMPLES, PAPERS, Path(tmp), "x")
-            self.assertEqual(pilot.read_text(encoding="utf-8-sig").splitlines(), ["id,title,coder_A", '"a, b","A, B",'])
-            self.assertEqual(reliability.read_text(encoding="utf-8-sig").splitlines()[0], "id,title,coder_A_verified,coder_B")
+            self.assertEqual(pilot.read_text(encoding="utf-8-sig").splitlines(), ["id,coder_A", '"a, b",'])
+            self.assertEqual(reliability.read_text(encoding="utf-8-sig").splitlines()[0], "id,coder_A_verified,coder_B")
 
             pilot.write_text('id,title,coder_A\n"a, b",Some title,"[""Predict""]"\n', encoding="utf-8-sig")
             self.assertTrue(_detect_icr_mode(pilot))
