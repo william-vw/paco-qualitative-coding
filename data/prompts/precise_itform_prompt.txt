@@ -1,5 +1,7 @@
 ### 2. Task instructions
 
+In the output, each category is a code: `codes` holds your decision for every category, and a feature's `codes` lists the categories it matches.
+
 Work through these steps in order.
 
 1. **Identify the system.** Identify the digital system(s) covered in the paper.
