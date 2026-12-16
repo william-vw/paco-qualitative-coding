@@ -6,8 +6,8 @@ text_dir: precise_pilot
 hand_coded_validation_path: precise_pilot.csv
 labels_txt_path: precise_labels.txt
 
-llm: gpt-4o
-temperature: 0
+llm: gpt-6.2-astra
+temperature: 1.0  # gpt-6.2-astra only accepts 1
 # Section 1 (context) of the PRECISE coding prompt.
 model_role: |-
   You are a research assistant helping code the studies included in a scoping review on digital technologies that support emotional intelligence (EI) and mental resilience. Each included paper describes, evaluates or specifies a digital system.
