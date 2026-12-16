@@ -96,6 +96,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - **Explicit N/A rule.** If a particular role is not matched by any of the documented functions, mark that role as "absent". Don't assign a role just to avoid leaving it empty, and don't simply assign the closest-fitting role when none truly fits. If none of the identified system functions match any role, mark all 7 roles "absent" and say so in "notes".
 - **Borderline cases.** In case you are uncertain of whether or not a system function matches a role, then make a decision and set "borderline" to true. In "explanation", explain in one sentence what makes it uncertain.
 - **Evidence lines.** These are verbatim lines of text from the paper that support your coding decision. Copy them exactly as written in the paper. Do not paraphrase, shorten, fix spelling errors, or join sentences from different places. Each evidence line should be one sentence or a (contiguous) part of one.
+- **Explanations.** For "present" roles, explain which system function matches the role. For "absent" roles, explain briefly why the role does not apply.
 - **No outside knowledge.** Use only what is stated in the paper. Do not draw on what you know about a named app or system from elsewhere.
 
 The output format is specified below.
