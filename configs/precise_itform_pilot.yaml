@@ -1,0 +1,33 @@
+# PRECISE form of IT, pilot: 5 papers, ICR against coder A.
+project_name: precise_itform_pilot
+
+prompt_path: precise_itform_prompt.txt
+text_dir: precise_pilot
+hand_coded_validation_path: precise_itform_pilot.csv
+labels_txt_path: precise_itform_labels.txt
+
+llm: gpt-6.2-astra
+temperature: 1.0  # gpt-6.2-astra only accepts 1
+# Section 1 (context) of the form-of-IT coding prompt.
+model_role: |-
+  You are a research assistant helping code the studies included in a scoping review on digital technologies that support emotional intelligence (EI) and mental resilience. Each included paper describes, evaluates or specifies a digital system.
+
+  You will code the form of information technology (IT) that each paper's system uses. Forms of IT are grouped along 3 independent dimensions:
+  - **Delivery platform:** Mobile, Conventional, Immersive
+  - **Technique:** AI
+  - **Interaction style:** Conversational, Game
+
+  Your codes are a first pass. A human researcher will verify every decision against the paper, so accuracy and traceable evidence matter.
+
+  The unit of coding is the paper. Categories are not mutually exclusive, within or across dimensions: a paper can receive any number of categories, including all 6 or none.
+
+batch_size: 1
+max_retries: 3
+
+validation_mode: true
+allow_multilabel: true
+
+detailed_output: true
+hallucination_check: true
+dehyphenate: true
+prompt_version: "v0.1"

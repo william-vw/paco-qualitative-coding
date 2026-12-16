@@ -689,6 +689,15 @@ python scripts/pdf_to_paco.py "<PDF folder>"   # -> data/text/precise_converted/
 python scripts/make_validation_skeletons.py --prefix precise_roles   # empty coding CSVs from data/samples.json
 ```
 
+**The two PRECISE runs.** The same papers are coded twice, each with its own prompt, labels, configs and coding sheets:
+
+| Run | Prefix | Labels |
+|---|---|---|
+| PRECISE roles | `precise_roles` | Predict, Recognize, Evaluate, Connect, Instruct, Support, Engage |
+| Form of IT | `precise_itform` | Mobile, Conventional, Immersive, AI, Conversational, Game |
+
+For each prefix, `configs/<prefix>_*.yaml` holds `pilot` (or `pilot_code` then `pilot_eval`), `full` and `reliability`. Both runs share `data/text/precise_pilot/` and `data/text/precise_all/`, and outputs go to `outputs/<prefix>_*/`.
+
 **Tests** (no API calls): `python -m pytest tests`
 
 ---
