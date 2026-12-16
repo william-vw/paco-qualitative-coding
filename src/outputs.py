@@ -45,6 +45,17 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def write_prompt(path: Path, *, model_role: str, task_prompt: str) -> None:
+    """Save the instructions sent to the model, without any paper text."""
+    path.write_text(
+        "=== SYSTEM MESSAGE (model_role) ===\n"
+        f"{model_role or '(none)'}\n\n"
+        "=== USER MESSAGE (prompt file + appended output contract) ===\n"
+        f"{task_prompt}\n",
+        encoding="utf-8",
+    )
+
+
 def write_run_metadata(path: Path, *, cfg: PipelineConfig, ts: str, **facts: Any) -> None:
     metadata = {
         "timestamp": ts,

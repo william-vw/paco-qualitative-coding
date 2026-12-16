@@ -225,6 +225,11 @@ class PipelineTests(unittest.TestCase):
     def test_prediction_only_run_with_retry(self):
         calls = self.run_main(self.config(), ["garbage", json.dumps({"items": [item()]})])
         self.assertEqual(len(calls), 2)
+        [saved] = (self.root / "outputs/x/results").glob("run_*/prompt.txt")
+        system, user = saved.read_text().split("=== USER MESSAGE (prompt file + appended output contract) ===\n")
+        self.assertIn("(none)", system)
+        self.assertTrue(calls[0]["messages"][-1]["content"].startswith(user.rstrip("\n") + "\nINPUT"))
+        self.assertNotIn("Predict quote", user)
         self.assertEqual(calls[0]["response_format"]["json_schema"]["name"], "detailed_labels")
         [run_dir] = (self.root / "outputs/x/results").glob("run_*")
         raw = json.loads((run_dir / "raw_output.jsonl").read_text())

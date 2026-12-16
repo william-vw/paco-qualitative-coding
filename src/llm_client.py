@@ -126,6 +126,30 @@ def _build_json_contract(
     )
 
 
+def build_task_prompt(
+    prompt_template: str,
+    *,
+    batch_size: int,
+    allow_multilabel: bool,
+    label_universe: List[str],
+    include_evidence_lines: bool = False,
+    include_explanation: bool = False,
+    detailed_output: bool = False,
+) -> str:
+    """The user message without its input: prompt file plus output contract."""
+    if detailed_output:
+        contract = detailed.build_contract(batch_size=batch_size, label_universe=label_universe)
+    else:
+        contract = _build_json_contract(
+            batch_size=batch_size,
+            allow_multilabel=allow_multilabel,
+            label_universe=label_universe,
+            include_evidence_lines=include_evidence_lines,
+            include_explanation=include_explanation,
+        )
+    return f"{prompt_template}\n\n{contract}"
+
+
 def _build_response_format(*, include_evidence_lines: bool, include_explanation: bool) -> Dict[str, Any]:
     """
     Schema for default mode. OpenAI strict mode needs an object at the root,
@@ -316,21 +340,16 @@ class LLMClient:
 
         batch_text = json.dumps(payload, ensure_ascii=False, indent=None)
 
-        if detailed_output:
-            json_contract = detailed.build_contract(batch_size=len(payload), label_universe=label_universe)
-        else:
-            json_contract = _build_json_contract(
-                batch_size=len(payload),
-                allow_multilabel=allow_multilabel,
-                label_universe=label_universe,
-                include_evidence_lines=include_evidence_lines,
-                include_explanation=include_explanation,
-            )
-
-        full_prompt = (
-            f"{prompt_template}\n\n{json_contract}\n"
-            f"INPUT (analyse and code only the items below):\n{batch_text}"
+        task = build_task_prompt(
+            prompt_template,
+            batch_size=len(payload),
+            allow_multilabel=allow_multilabel,
+            label_universe=label_universe,
+            include_evidence_lines=include_evidence_lines,
+            include_explanation=include_explanation,
+            detailed_output=detailed_output,
         )
+        full_prompt = f"{task}\nINPUT (analyse and code only the items below):\n{batch_text}"
 
         # frozen + slots => must use object.__setattr__
         object.__setattr__(self, "_last_full_prompt", full_prompt)

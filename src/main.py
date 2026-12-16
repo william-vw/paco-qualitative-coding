@@ -19,9 +19,9 @@ from .config import PipelineConfig
 from .evaluator import compute_metrics, merge_gold_pred_by_id
 from .loader import load_hand_coded_validation, load_papers, load_prompt
 from .logger import RunLogger
-from .llm_client import LLMClient
+from .llm_client import LLMClient, build_task_prompt
 from .hallu_check import check_hallucinations
-from .outputs import append_history_row, config_for_outputs, write_run_metadata
+from .outputs import append_history_row, config_for_outputs, write_prompt, write_run_metadata
 from .krippendorf_helper import build_llm_coder, compute_icr_alpha
 from .utils import ensure_id_column
 
@@ -687,6 +687,20 @@ def main() -> None:
         # Evaluation-only: read predictions from the canonical file specified in YAML
         predictions = _read_predictions_from_canonical(canonical_raw_path)
     else:
+        # Written before the first call, so it exists even if the run fails.
+        write_prompt(
+            run_dir / "prompt.txt",
+            model_role=cfg.model_role,
+            task_prompt=build_task_prompt(
+                prompt_template,
+                batch_size=max(1, min(cfg.batch_size, len(papers))),
+                allow_multilabel=cfg.allow_multilabel,
+                label_universe=cfg.labels,
+                include_evidence_lines=cfg.include_evidence_lines,
+                include_explanation=cfg.include_explanation,
+                detailed_output=cfg.detailed_output,
+            ),
+        )
         predictions = _classify_and_persist_predictions(
             cfg=cfg,
             run_dir=run_dir,

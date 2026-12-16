@@ -523,6 +523,8 @@ Each run writes to:
 
 `outputs/<project_name>/results/run_<timestamp>/`
 
+Every run that calls the model saves `prompt.txt` there: the system message (`model_role`), then your prompt file with the appended output contract. It holds no item text. An evaluation-only run leaves the original file as it is.
+
 ### When `validation_mode: true`
 
 Typical files include:
