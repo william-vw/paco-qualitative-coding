@@ -28,6 +28,29 @@ def _normalise(txt: str) -> str:
     return txt.strip()
 
 
+# A word broken across a line: "recog-\nnition" (hyphen, soft hyphen or U+2010).
+_LINE_BREAK_HYPHEN = re.compile(r"(?<=\w)([-\u00ad\u2010])[ \t]*\r?\n\s*(?=\w)")
+
+
+def source_variants(source: str, *, dehyphenate: bool = False) -> list[str]:
+    """
+    Normalised forms of a source text that a quote may match.
+
+    With `dehyphenate`, line-break hyphenation is also removed. A real compound
+    broken at its hyphen ("self-\nreport") is also accepted as "self-report".
+    """
+    texts = [source]
+    if dehyphenate:
+        texts.append(_LINE_BREAK_HYPHEN.sub("", source))
+        texts.append(_LINE_BREAK_HYPHEN.sub("-", source))
+    return [_normalise(t) for t in texts]
+
+
+def quote_in_source(quote: str, variants: list[str]) -> bool:
+    q = _normalise(quote)
+    return any(q in v for v in variants)
+
+
 def check_hallucinations(
     predictions: list[PredictionItem],
     papers: list[TextItem],

@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Tuple
 
 from openai import OpenAI, OpenAIError
 
+from . import detailed
 from .utils import raise_if_unknown_labels, trim_dedup_str_list
+
+log = logging.getLogger(__name__)
 
 # Single canonical JSON-only instruction (kept short and unambiguous).
 JSON_CONTRACT_BASE = (
@@ -222,6 +226,18 @@ class LLMClient:
     # ---- private cached state (must be declared with slots=True) ----
     _client: OpenAI | None = field(default=None, init=False, repr=False)
     _last_full_prompt: str | None = field(default=None, init=False, repr=False)
+    _response_models: List[str] = field(default_factory=list, init=False, repr=False)
+    _fallbacks: List[str] = field(default_factory=list, init=False, repr=False)
+
+    @property
+    def response_models(self) -> List[str]:
+        """Distinct model strings returned by the API, in order of appearance."""
+        return list(self._response_models)
+
+    @property
+    def fallbacks(self) -> List[str]:
+        """One message per call that had to drop structured output."""
+        return list(self._fallbacks)
 
     @property
     def client(self) -> OpenAI:
@@ -268,6 +284,7 @@ class LLMClient:
         label_universe: List[str],
         include_evidence_lines: bool = False,
         include_explanation: bool = False,
+        detailed_output: bool = False,
     ) -> Tuple[List[Dict], str]:
         """
         Returns (normalized_predictions, full_prompt_used).
@@ -277,13 +294,16 @@ class LLMClient:
 
         batch_text = json.dumps(payload, ensure_ascii=False, indent=None)
 
-        json_contract = _build_json_contract(
-            batch_size=len(payload),
-            allow_multilabel=allow_multilabel,
-            label_universe=label_universe,
-            include_evidence_lines=include_evidence_lines,
-            include_explanation=include_explanation,
-        )
+        if detailed_output:
+            json_contract = detailed.build_contract(batch_size=len(payload), label_universe=label_universe)
+        else:
+            json_contract = _build_json_contract(
+                batch_size=len(payload),
+                allow_multilabel=allow_multilabel,
+                label_universe=label_universe,
+                include_evidence_lines=include_evidence_lines,
+                include_explanation=include_explanation,
+            )
 
         full_prompt = (
             f"{prompt_template}\n\n{json_contract}\n"
@@ -321,6 +341,9 @@ class LLMClient:
             },
         }
 
+        if detailed_output:
+            response_format_schema = detailed.build_response_format(label_universe)
+
         try:
             resp = self.client.chat.completions.create(
                 model=self.model,
@@ -328,14 +351,28 @@ class LLMClient:
                 temperature=self.temperature,
                 response_format=response_format_schema,
             )
-        except OpenAIError:
+        except OpenAIError as e:
+            message = (
+                f"Structured output request failed for ids={sorted(expected_ids)}; "
+                f"falling back to unstructured output. Error: {e}"
+            )
+            log.warning(message)
+            self._fallbacks.append(message)
             resp = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 temperature=self.temperature,
             )
 
+        model_returned = getattr(resp, "model", None)
+        if model_returned and model_returned not in self._response_models:
+            self._response_models.append(model_returned)
+
         content = resp.choices[0].message.content.strip()
+
+        if detailed_output:
+            normed = detailed.parse_response(content, expected_ids=expected_ids, label_universe=label_universe)
+            return normed, full_prompt
 
         try:
             parsed = json.loads(content)
