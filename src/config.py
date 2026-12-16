@@ -88,6 +88,11 @@ class PipelineConfig:
     # Optional: evaluation-only mode (no API calls).
     canonical_raw_path: Path | None = None
 
+    # Detailed per-label output mode (see README).
+    detailed_output: bool = False
+    prompt_version: str = ""
+    dehyphenate: bool = False
+
     @staticmethod
     def _load_labels_txt(path: Path) -> List[str]:
         """Load labels from a txt file (one label per line).
@@ -138,6 +143,9 @@ class PipelineConfig:
             "include_explanation",
             "hallucination_check",
             "canonical_raw_path",
+            "detailed_output",
+            "prompt_version",
+            "dehyphenate",
         }
         extra = set(raw.keys()) - allowed_keys
         if extra:
@@ -212,6 +220,13 @@ class PipelineConfig:
         include_explanation = bool(raw.get("include_explanation", False))
         hallucination_check = bool(raw.get("hallucination_check", False))
 
+        detailed_output = bool(raw.get("detailed_output", False))
+        prompt_version = str(raw.get("prompt_version") or "").strip()
+        dehyphenate = bool(raw.get("dehyphenate", False))
+
+        if detailed_output and not allow_multilabel:
+            raise ValueError("detailed_output requires allow_multilabel: true")
+
         canonical_raw = raw.get("canonical_raw_path")
         canonical_raw_path = (
             _resolve_path(canonical_raw, base_dir=repo_root, repo_root=repo_root) if canonical_raw else None
@@ -220,7 +235,7 @@ class PipelineConfig:
         if not validation_mode and canonical_raw_path is not None:
             raise ValueError("canonical_raw_path cannot be used when validation_mode is false")
 
-        if not validation_mode and hallucination_check:
+        if not validation_mode and hallucination_check and not detailed_output:
             raise ValueError("hallucination_check cannot be enabled when validation_mode is false")
 
         return PipelineConfig(
@@ -243,4 +258,7 @@ class PipelineConfig:
             include_explanation=include_explanation,
             hallucination_check=hallucination_check,
             canonical_raw_path=canonical_raw_path,
+            detailed_output=detailed_output,
+            prompt_version=prompt_version,
+            dehyphenate=dehyphenate,
         )
