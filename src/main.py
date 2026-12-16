@@ -14,12 +14,14 @@ JSON = Dict[str, Any]
 import pandas as pd
 from openai import OpenAIError
 
+from . import detailed
 from .config import PipelineConfig
 from .evaluator import compute_metrics, merge_gold_pred_by_id
 from .loader import load_hand_coded_validation, load_papers, load_prompt
 from .logger import RunLogger
 from .llm_client import LLMClient
 from .hallu_check import check_hallucinations
+from .outputs import append_history_row, config_for_outputs, write_run_metadata
 from .krippendorf_helper import build_llm_coder, compute_icr_alpha
 from .utils import ensure_id_column
 
@@ -174,6 +176,7 @@ def _classify_and_persist_predictions(
     prompt_template: str,
     ts: str,
     capture_raw_input: bool = True,
+    stats: Dict[str, int] | None = None,
 ) -> List[JSON]:
     # NORMAL RUN: classify in batches, with retries, and write canonical incrementally
     predictions: List[JSON] = []
@@ -212,6 +215,7 @@ def _classify_and_persist_predictions(
                     label_universe=cfg.labels,
                     include_evidence_lines=cfg.include_evidence_lines,
                     include_explanation=cfg.include_explanation,
+                    detailed_output=cfg.detailed_output,
                 )
 
                 if raw_input_path is not None:
@@ -291,6 +295,9 @@ def _classify_and_persist_predictions(
 
                     raise  # re-raise the last exception
 
+                if stats is not None:
+                    stats["retries"] += 1
+
         # Successful batch: append to in-memory list and write to canonical file immediately
         if not batch_preds:
             # Defensive: should not happen if success path broke out
@@ -346,6 +353,54 @@ def _maybe_run_hallucination_check(
         hallu_log = run_dir / "hallucinations.log"
         hallu_count = check_hallucinations(predictions, papers, hallu_log)
         logger.info(f"Hallucinations (count): {hallu_count}  [details: {hallu_log.name}]")
+
+
+def _write_detailed_outputs(
+    *,
+    cfg: PipelineConfig,
+    predictions: List[JSON],
+    papers: List[JSON],
+    run_dir: Path,
+    fallbacks: List[str],
+    logger: RunLogger | None,
+) -> int:
+    """Write verification_sheet.csv and warnings.log; return the warning count."""
+    if not all("roles" in p and "functions" in p for p in predictions):
+        raise ValueError(
+            "detailed_output is true, but the predictions have no per-role results. "
+            "canonical_raw_path must come from a detailed_output run."
+        )
+
+    evidence_ok, mismatches, check_warnings = detailed.check_evidence(
+        predictions, papers, dehyphenate=cfg.dehyphenate
+    )
+    warnings = fallbacks + detailed.consistency_warnings(predictions) + check_warnings
+
+    # An evaluation-only run works inside the original run directory. Never
+    # overwrite files there: a verifier may already have filled in the sheet.
+    keep_existing = cfg.canonical_raw_path is not None
+
+    sheet_path = run_dir / "verification_sheet.csv"
+    if not (keep_existing and sheet_path.exists()):
+        detailed.write_verification_sheet(sheet_path, predictions, evidence_ok)
+
+    warnings_path = run_dir / "warnings.log"
+    if not (keep_existing and warnings_path.exists()):
+        warnings_path.write_text("".join(f"{w}\n" for w in warnings), encoding="utf-8")
+
+    if warnings:
+        print(f"[WARN] {len(warnings)} warning(s); see {warnings_path}")
+
+    if cfg.hallucination_check:
+        hallu_log = run_dir / "hallucinations.log"
+        hallu_log.write_text("".join(f"{m}\n" for m in mismatches), encoding="utf-8")
+        summary = f"Hallucinations (count): {len(mismatches)}  [details: {hallu_log.name}]"
+        if logger is not None:
+            logger.info(summary)
+        else:
+            print(f"[main] {summary}")
+
+    return len(warnings)
 
 
 def _compute_metrics_and_artifacts(
@@ -426,7 +481,7 @@ def _append_run_history_row(
     # ------------------ run-history row (NO per-label fields) ------------------
     history_path = cfg.results_dir / "run_history.csv"
     row = OrderedDict()
-    cfg_dict = asdict(cfg)
+    cfg_dict = config_for_outputs(cfg)
 
     if is_icr:
         # ---- Krippendorff runs ----
@@ -585,9 +640,7 @@ def _append_run_history_row(
 
     row["timestamp"] = ts
 
-    pd.DataFrame([row]).to_csv(
-        history_path, mode="a", header=not history_path.exists(), index=False
-    )
+    append_history_row(history_path, row)
 
 
 def main() -> None:
@@ -609,7 +662,16 @@ def main() -> None:
     logger = None
     if cfg.validation_mode:
         logger = RunLogger(cfg.logs_dir, ts)
-        logger.write_config(asdict(cfg))
+        logger.write_config(config_for_outputs(cfg))
+
+    if cfg.detailed_output and cfg.batch_size > 1:
+        message = (
+            f"batch_size is {cfg.batch_size}; detailed_output is meant for one paper per call "
+            "(batch_size: 1), each in a fresh context."
+        )
+        print(f"[WARN] {message}")
+        if logger is not None:
+            logger.info(message)
 
     papers, prompt_template, gold_df = _load_inputs(
         cfg,
@@ -618,6 +680,7 @@ def main() -> None:
     )
 
     client = LLMClient(cfg.llm, cfg.temperature, cfg.model_role)
+    stats = {"retries": 0}
 
     # ------------------ Obtain predictions ------------------
     if cfg.canonical_raw_path is not None:
@@ -634,12 +697,37 @@ def main() -> None:
             prompt_template=prompt_template,
             ts=ts,
             capture_raw_input=cfg.validation_mode,
+            stats=stats,
         )
 
     llm_csv_path = _write_llm_classification_csv(
         predictions=predictions,
         run_dir=run_dir,
         labels=cfg.labels,
+    )
+
+    n_warnings = len(client.fallbacks)
+    if cfg.detailed_output:
+        n_warnings = _write_detailed_outputs(
+            cfg=cfg,
+            predictions=predictions,
+            papers=papers,
+            run_dir=run_dir,
+            fallbacks=client.fallbacks,
+            logger=logger,
+        )
+
+    metadata_path = run_dir / "run_metadata.json"
+    if cfg.canonical_raw_path is not None and metadata_path.exists():
+        metadata_path = run_dir / f"run_metadata_eval_{ts}.json"  # keep the original record
+    write_run_metadata(
+        metadata_path,
+        cfg=cfg,
+        ts=ts,
+        returned_models=client.response_models,
+        item_count=len(predictions),
+        retry_count=stats["retries"],
+        warning_count=n_warnings,
     )
 
     if not cfg.validation_mode:
@@ -651,14 +739,15 @@ def main() -> None:
 
     assert logger is not None
 
-    _maybe_run_hallucination_check(
-        cfg=cfg,
-        is_icr=is_icr,
-        predictions=predictions,
-        papers=papers,
-        run_dir=run_dir,
-        logger=logger,
-    )
+    if not cfg.detailed_output:  # detailed mode runs its per-role check above
+        _maybe_run_hallucination_check(
+            cfg=cfg,
+            is_icr=is_icr,
+            predictions=predictions,
+            papers=papers,
+            run_dir=run_dir,
+            logger=logger,
+        )
 
     metrics = _compute_metrics_and_artifacts(
         cfg=cfg,
