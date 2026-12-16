@@ -134,6 +134,13 @@ class EvidenceTests(unittest.TestCase):
         for quote in ("recognise falls", "self-report data"):
             self.assertTrue(self.check(quote, paper, dehyphenate=True)[0][("p1", "Predict")], quote)
 
+    def test_trailing_periods_and_ellipses_are_ignored(self):
+        paper = {"text": "The toy calms down (see Figure 2)."}
+        for quote in ("toy calms down.", "toy calms down...", "toy calms down\u2026"):
+            self.assertTrue(self.check(quote, paper)[0][("p1", "Predict")], quote)
+        for quote in ("toy. calms down", "toy calms up.", "..."):
+            self.assertFalse(self.check(quote, paper)[0][("p1", "Predict")], quote)
+
     def test_sections_only(self):
         paper = {"text": "", "sections": {"Intro": "It predicts", "Methods": "falls early."}}
         ok, _, warnings = self.check("predicts falls", paper)

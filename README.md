@@ -677,7 +677,7 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 | `verification_sheet.csv` | one row per paper × role, with empty `coder_a_decision` and `coder_a_reason` columns |
 | `warnings.log` | consistency warnings, evidence-check notes and structured-output fallbacks |
 
-`evidence_verbatim_ok` is checked per role against the paper's `text` (or its joined `sections` if `text` is empty). A role without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
+`evidence_verbatim_ok` is checked per role against the paper's `text` (or its joined `sections` if `text` is empty). Trailing periods and ellipses on a quote are ignored. A role without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
 
 **Every mode** now writes `run_metadata.json`: timestamp, full config, `prompt_version`, SHA-256 of the prompt file and of `model_role`, requested and returned model, temperature, item count, retry count and warning count.
 

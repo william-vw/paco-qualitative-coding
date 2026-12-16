@@ -47,8 +47,12 @@ def source_variants(source: str, *, dehyphenate: bool = False) -> list[str]:
 
 
 def quote_in_source(quote: str, variants: list[str]) -> bool:
-    q = _normalise(quote)
-    return any(q in v for v in variants)
+    """
+    True if the quote occurs in any variant. Trailing periods and ellipses are
+    ignored: models often close a quote where the source sentence continues.
+    """
+    q = _normalise(quote).rstrip(". ")  # NFKC has already turned "\u2026" into "..."
+    return bool(q) and any(q in v for v in variants)
 
 
 def check_hallucinations(
