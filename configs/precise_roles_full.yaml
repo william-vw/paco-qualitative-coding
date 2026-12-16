@@ -1,10 +1,9 @@
-# PRECISE pilot: 5 papers, ICR against coder A.
-project_name: precise_pilot
+# PRECISE full run: all 51 papers, prediction only.
+project_name: precise_roles_full
 
-prompt_path: precise_prompt.txt
-text_dir: precise_pilot
-hand_coded_validation_path: precise_pilot.csv
-labels_txt_path: precise_labels.txt
+prompt_path: precise_roles_prompt.txt
+text_dir: precise_all
+labels_txt_path: precise_roles_labels.txt
 
 llm: gpt-6.2-astra
 temperature: 1.0  # gpt-6.2-astra only accepts 1
@@ -19,7 +18,7 @@ model_role: |-
 batch_size: 1
 max_retries: 3
 
-validation_mode: true
+validation_mode: false
 allow_multilabel: true
 
 detailed_output: true

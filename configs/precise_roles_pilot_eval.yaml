@@ -1,10 +1,10 @@
-# PRECISE reliability: evaluation only (no API calls).
-project_name: precise_reliability
+# PRECISE pilot, step 2: compare a saved run with coder A (no API calls).
+project_name: precise_roles_pilot
 
-prompt_path: precise_prompt.txt
-text_dir: precise_all
-hand_coded_validation_path: precise_reliability.csv
-labels_txt_path: precise_labels.txt
+prompt_path: precise_roles_prompt.txt
+text_dir: precise_pilot
+hand_coded_validation_path: precise_roles_pilot.csv
+labels_txt_path: precise_roles_labels.txt
 
 llm: gpt-6.2-astra
 temperature: 1.0  # gpt-6.2-astra only accepts 1
@@ -27,5 +27,5 @@ hallucination_check: true
 dehyphenate: true
 prompt_version: "v0.1"
 
-# Replace with the raw_output.jsonl of the run whose decisions were verified.
-canonical_raw_path: outputs/precise_full/results/run_REPLACE_ME/raw_output.jsonl
+# Replace with the raw_output.jsonl written by precise_roles_pilot_code.yaml.
+canonical_raw_path: outputs/precise_roles_pilot/results/run_REPLACE_ME/raw_output.jsonl

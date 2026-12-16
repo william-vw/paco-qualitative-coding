@@ -684,7 +684,7 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 ```bash
 pip install -r scripts/requirements.txt
 python scripts/pdf_to_paco.py "<PDF folder>"   # -> data/text/precise_converted/
-python scripts/make_validation_skeletons.py    # empty coding CSVs from data/samples.json
+python scripts/make_validation_skeletons.py --prefix precise_roles   # empty coding CSVs from data/samples.json
 ```
 
 **Tests** (no API calls): `python -m pytest tests`

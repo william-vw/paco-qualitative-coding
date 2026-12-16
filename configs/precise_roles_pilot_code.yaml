@@ -1,10 +1,9 @@
-# PRECISE pilot, step 2: compare a saved run with coder A (no API calls).
-project_name: precise_pilot
+# PRECISE pilot, step 1: the model codes the 5 papers. No human codes needed.
+project_name: precise_roles_pilot
 
-prompt_path: precise_prompt.txt
+prompt_path: precise_roles_prompt.txt
 text_dir: precise_pilot
-hand_coded_validation_path: precise_pilot.csv
-labels_txt_path: precise_labels.txt
+labels_txt_path: precise_roles_labels.txt
 
 llm: gpt-6.2-astra
 temperature: 1.0  # gpt-6.2-astra only accepts 1
@@ -19,13 +18,10 @@ model_role: |-
 batch_size: 1
 max_retries: 3
 
-validation_mode: true
+validation_mode: false
 allow_multilabel: true
 
 detailed_output: true
 hallucination_check: true
 dehyphenate: true
 prompt_version: "v0.1"
-
-# Replace with the raw_output.jsonl written by precise_pilot_code.yaml.
-canonical_raw_path: outputs/precise_pilot/results/run_REPLACE_ME/raw_output.jsonl

@@ -13,7 +13,7 @@ PAPERS = {"a, b": ("a, b", "A, B"), "c": ("c", "C")}
 class SkeletonTests(unittest.TestCase):
     def test_layout_evaluation_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as tmp:
-            pilot, reliability = write_skeletons(SAMPLES, PAPERS, Path(tmp))
+            pilot, reliability = write_skeletons(SAMPLES, PAPERS, Path(tmp), "x")
             self.assertEqual(pilot.read_text(encoding="utf-8-sig").splitlines(), ["id,title,coder_A", '"a, b","A, B",'])
             self.assertEqual(reliability.read_text(encoding="utf-8-sig").splitlines()[0], "id,title,coder_A_verified,coder_B")
 
@@ -23,7 +23,7 @@ class SkeletonTests(unittest.TestCase):
             self.assertFalse([k for k in metrics if "title" in k])
 
             with self.assertRaises(SystemExit):
-                write_skeletons(SAMPLES, PAPERS, Path(tmp))
+                write_skeletons(SAMPLES, PAPERS, Path(tmp), "x")
 
 
 if __name__ == "__main__":
