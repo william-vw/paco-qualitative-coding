@@ -22,6 +22,10 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(split_sections("just text"), {})
         self.assertIn("no headings found", quality_issues("just text", {}, 1))
 
+    def test_glued_words_are_reported(self):
+        text = "word " * 2000 + "emotiondysregulationmayleadtodisorders " * 20
+        self.assertIn("words run together", " ".join(quality_issues(text, {"a": "b"}, 1)))
+
 
 if __name__ == "__main__":
     unittest.main()

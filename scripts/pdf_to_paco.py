@@ -71,6 +71,10 @@ def quality_issues(text: str, sections: dict[str, str], pages: int) -> list[str]
     words = text.split()
     if chars and (bad / chars > 0.005 or (words and sum(map(len, words)) / len(words) > 12)):
         issues.append("garbled characters or missing spaces")
+    # Lost spaces often affect only some paragraphs, so the average above misses them.
+    glued = sum(1 for w in words if len(w) > 20 and not re.search(r"[/.@_:\-\u2013\u2014]", w))
+    if words and glued / len(words) > 0.005:
+        issues.append(f"words run together ({glued} very long tokens)")
     if not sections:
         issues.append("no headings found")
     return issues
