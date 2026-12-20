@@ -15,11 +15,11 @@ Match the identified features to the roles described in the codebook below, incl
 
 ### 3. Codebook
 
-Under "typical profile", the interaction mode (push = system-initiated, pull = user-initiated) and temporal profile describe how a role is typically realized. Use them only as secondary cues, since an implementation may deviate from this typical profile.
+Under "typical profile", the interaction mode (push = system-initiated, pull = user-initiated) and temporal profile describe how a role is typically realized. Use them only as secondary cues, since an implementation may deviate from this typical profile. The defining question pertains to the user's emotional state.
 
 **PREDICT**
 - Defining question: What is likely to happen next?
-- Goal: Anticipate emotional risks or support needs.
+- Goal: Anticipate the user's emotional risks or support needs.
 - Function: Forecasts states, risks or needs from behavior, physiology or context.
 - Inclusion rule: The estimate concerns a time after the observations used.
 - Boundary: A current-state label is Recognize. A comparison of observed statuses is Evaluate.
@@ -48,7 +48,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 
 **CONNECT**
 - Defining question: How does the system establish supporting relationships?
-- Goal: Foster support and belonging.
+- Goal: Foster support and belonging for the user.
 - Function: Links users to peers, mentors, groups, communities or digital companions.
 - Inclusion rule: The help depends on relationships, belonging or coregulation.
 - Boundary: Standalone help for immediate coping is Support.
@@ -75,7 +75,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 
 **ENGAGE**
 - Defining question: What sustains participation or practice?
-- Goal: Sustain use of the system or repeated practice.
+- Goal: Sustain use of the system or repeated practice by the user.
 - Function: Encourages return through reminders, feedback, rewards, gamification, personalization or adaptive pacing.
 - Inclusion rule: The feature is intended to sustain use or practice.
 - Boundary: Structured skill-building content is Instruct, even when it is engaging.

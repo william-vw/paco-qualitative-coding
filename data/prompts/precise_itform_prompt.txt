@@ -52,11 +52,11 @@ Work through these steps in order.
 - Example: A chatbot that talks adolescents through an emotion-regulation exercise.
 
 **GAME**
-- Definition: The system is a game, or users interact with it mainly through game play: serious games, video games, AR games.
+- Definition: The system or one of its components is a game, or users interact with it mainly through game play: serious games, video games, AR games.
 - Inclusion rule: The core interaction is playing a game with rules, goals and play.
 - Boundary: Gamification elements (points, badges, streaks, rewards) added to a non-game system are not Game.
 - Example: A serious game in which children solve emotion-recognition challenges to progress through levels.
-- Hint: Systems that add game-like rewards to an app to keep users engaged are common; only code Game when the system itself is a game.
+- Hint: Systems that add game-like rewards to an app to keep users engaged are common; only code Game when the system or one of its components itself is a game.
 
 **Boundary examples**
 - A smartphone app with a built-in chatbot → Mobile and Conversational. If the chatbot uses machine learning to detect emotions → also AI.
