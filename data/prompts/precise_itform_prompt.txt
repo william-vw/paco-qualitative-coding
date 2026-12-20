@@ -5,58 +5,58 @@ In the output, each category is a code: `codes` holds your decision for every ca
 Work through these steps in order.
 
 1. **Identify the system.** Identify the digital system(s) covered in the paper.
-2. **Identify its technical features.** Identify, as documented by the paper, on which devices or platforms the system is delivered to its users, which computational techniques the system itself uses, and how users interact with it.
+2. **Identify its technical features.** Identify, as documented by the paper, on which devices or platforms the system is delivered to its users, which computational techniques the system itself uses, and how users interact with it. Do not include features that serve only the study, such as collecting data for the investigators.
 3. **Match features to categories.** Match the identified features to the categories in the codebook below, using each category's definition and inclusion rule. Use the hint, if present, to avoid known pitfalls. Use the examples only as illustrations, not as requirements. Then apply the boundary rules to exclude categories that do not fit.
-4. **Decide each category.** For each of the 6 categories, decide "present" or "absent" in `codes`. A category is present if the documented system matches the category after the boundary rules are applied.
+4. **Decide each category.** For each of the 6 categories, decide "present" or "absent" in `codes`. A category is present if at least one documented system feature matches the category after the boundary rules are applied.
 5. **Attach evidence.** For every matched category, copy the associated evidence lines word for word from the paper.
 6. **Check your evidence.** Check that each evidence line describes the paper's own system, and not background, related work, discussion, limitations or future work.
 
 ### 3. Codebook
 
-**Dimension: delivery platform** – on what platform the system is delivered to its users.
+**Dimension: delivery platform** – on what platform the system feature is delivered to its users.
 
 **MOBILE**
-- Definition: The system is delivered through a mobile device: a smartphone or tablet app, a wearable device (e.g. smartwatch, fitness band, physiological sensor worn on the body), or text messages (SMS).
-- Inclusion rule: Users access or carry the system on a mobile or wearable device.
+- Definition: The system feature is delivered through a mobile device: a smartphone or tablet app, a wearable device (e.g. smartwatch, fitness band, physiological sensor worn on the body), or text messages (SMS).
+- Inclusion rule: Users access the system feature on a mobile or wearable device.
 - Boundary: A website that merely can be opened on a phone is Conventional, unless the paper describes it as a mobile app or as designed for mobile use. VR, AR and smart toys are Immersive, even when they run on a smartphone or tablet.
 - Example: A smartphone app that sends daily mood check-ins and coping exercises.
 
 **CONVENTIONAL**
-- Definition: The system is delivered through a web-based platform or a computer (desktop, laptop) application.
-- Inclusion rule: Users access the system through a web browser or a computer program.
+- Definition: The system feature is delivered through a web-based platform or a computer (desktop, laptop) application.
+- Inclusion rule: Users access the system feature through a web browser or a computer program.
 - Boundary: Smartphone apps and wearables are Mobile. VR and AR environments are Immersive, even when they run on a computer.
 - Example: A web-based training program that users complete on their computer.
 
 **IMMERSIVE**
-- Definition: The system places the user in, or extends their surroundings with, a virtual or physical-interactive environment: virtual reality (VR), augmented reality (AR), or smart toys.
-- Inclusion rule: Users interact with the system through a VR or AR environment, or through a physical interactive object such as a smart toy.
+- Definition: The system feature places the user in, or extends their surroundings with, a virtual or physical-interactive environment: virtual reality (VR), augmented reality (AR), or smart toys.
+- Inclusion rule: Users interact with the system feature through a VR or AR environment, or through a physical interactive object such as a smart toy.
 - Boundary: 2D screens without VR or AR are Mobile or Conventional.
 - Example: A VR environment in which users practise self-talk with an embodied avatar.
-- Hint: Code Immersive for the VR, AR or smart-toy part of a system, whatever device it runs on. Code Mobile or Conventional as well only for a separate non-immersive part, such as a companion app or a web dashboard.
+- Hint: Code Immersive for the VR, AR or smart-toy feature of a system, whatever device it runs on. Code Mobile or Conventional as well only for a separate non-immersive part, such as a companion app or a web dashboard.
 
-**Dimension: technique** – what computational approach the system itself uses.
+**Dimension: technique** – what computational approach the system feature itself uses.
 
 **AI**
-- Definition: The system uses artificial intelligence, spanning machine learning (including deep learning, emotion classifiers and large language models) and symbolic reasoning (e.g. rule-based expert systems or knowledge-based inference).
-- Inclusion rule: An AI technique is part of the system or is the technology that the paper develops or evaluates (e.g. a machine learning model for detecting or predicting emotional states).
+- Definition: The system feature uses artificial intelligence, spanning machine learning (including deep learning, emotion classifiers and large language models) and symbolic reasoning (e.g. rule-based expert systems or knowledge-based inference).
+- Inclusion rule: An AI technique is part of the system feature or is the technology that the paper develops or evaluates (e.g. a machine learning model for detecting or predicting emotional states).
 - Boundary: Statistical analysis that researchers use to evaluate the study (e.g. regression on outcome data) is not AI in the system. Fixed, pre-scripted content or simple scheduled reminders are not AI.
 - Example: A chatbot that classifies the user's emotion from text with a deep learning model.
-- Hint: A paper may use the terms "intelligent", "smart" or "algorithm" without the system using AI. The category only applies when the paper documents an AI technique as described above.
+- Hint: A paper may use the terms "intelligent", "smart" or "algorithm" without any system feature using AI. The category only applies when the paper documents an AI technique as described above.
 
-**Dimension: interaction style** – how users interact with the system.
+**Dimension: interaction style** – how users interact with the system feature.
 
 **CONVERSATIONAL**
-- Definition: Users interact with the system through a natural-language dialogue, in text or voice: chatbots, conversational agents, embodied conversational agents, voice assistants.
-- Inclusion rule: The system holds a turn-by-turn dialogue with the user.
+- Definition: Users interact with the system feature through a natural-language dialogue, in text or voice: chatbots, conversational agents, embodied conversational agents, voice assistants.
+- Inclusion rule: The system feature holds a turn-by-turn dialogue with the user.
 - Boundary: One-way messages, notifications or text-message reminders are not Conversational. Chat between people (e.g. on a peer-support platform) is not Conversational, because the system itself is not the dialogue partner.
 - Example: A chatbot that talks adolescents through an emotion-regulation exercise.
 
 **GAME**
-- Definition: The system or one of its components is a game, or users interact with it mainly through game play: serious games, video games, AR games.
-- Inclusion rule: The core interaction is playing a game with rules, goals and play.
-- Boundary: Gamification elements (points, badges, streaks, rewards) added to a non-game system are not Game.
+- Definition: The system feature is a game, or users interact with it mainly through game play: serious games, video games, AR games.
+- Inclusion rule: The feature's core interaction is playing a game with rules, goals and play.
+- Boundary: Gamification elements (points, badges, streaks, rewards) added to a non-game feature are not Game.
 - Example: A serious game in which children solve emotion-recognition challenges to progress through levels.
-- Hint: Systems that add game-like rewards to an app to keep users engaged are common; only code Game when the system or one of its components itself is a game.
+- Hint: Systems that add game-like rewards to a non-game feature to keep users engaged are common; only code Game when the system feature itself is a game.
 
 **Boundary examples**
 - A smartphone app with a built-in chatbot → Mobile and Conversational. If the chatbot uses machine learning to detect emotions → also AI.
@@ -69,7 +69,7 @@ Work through these steps in order.
 
 ### 4. Guidelines
 
-- **The system, not the study.** Code the form of IT of the system that the paper describes, develops or evaluates. Tools that researchers use only to run or analyse the study (e.g. online survey software, statistical software) are not the system.
+- **System features, not the study.** Code the form of IT of the system feature that the paper describes, develops or evaluates. Tools that researchers use only to run or analyse the study (e.g. online survey software, statistical software) are not part of the system.
 - **Documented features only.** Do not code features mentioned only in related work (i.e., other systems cited by the paper), background, discussion, limitations or future work.
 - **Several systems or versions.** If the paper describes several systems or versions (e.g. an app and a web version), code every category that applies to any of them.
 - **Explicit N/A rule.** If a category is not matched, mark it as "absent". Don't assign a category just to avoid leaving a dimension empty: if the paper does not document the delivery platform, mark all platform categories "absent" and say so in "notes". If none of the categories match, mark all 6 "absent" and say so in "notes".

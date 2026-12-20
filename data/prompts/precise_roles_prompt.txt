@@ -5,7 +5,7 @@ In the output, each role is a code: `codes` holds your decision for every role, 
 Work through these steps in order.
 
 1. **Identify the system.** Identify the digital system(s) covered in the paper.
-2. **Identify its documented features.** Identify each feature, that is, each function that the identified system performs for the user, as documented by the paper.
+2. **Identify its documented features.** Identify each feature, that is, each function that the identified system performs for the user, as documented by the paper. Do not include features that serve only the study, such as collecting data for the investigators.
 3. **Characterize the identified features.** For each identified feature, state its goal (why the system does it) and its function (what the system does), and put both in the feature's `description`. These will be the primary decision criteria.
 4. **Match features to roles.** 
 Match the identified features to the roles described in the codebook below, including the role's described goal, function and inclusion rule. Use the hint, if present, to avoid known pitfalls. Use the example and typical profile only as illustrations, not as requirements. Then apply the boundary rules to exclude roles that do not fit. One feature can map to more than one role if it clearly serves more than one immediate purpose.
@@ -34,7 +34,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - Inclusion rule: The output identifies the state at the time of observation.
 - Boundary: A forecast is Predict. An assessment against a reference (baseline, goal, standard, earlier observations) is Evaluate.
 - Typical profile: push (real-time) or pull (on-demand check-in); present.
-- Example: A webcam-based system detects rising frustration during online meetings.
+- Example: A webcam-based system function detects rising frustration during online meetings.
 - Hint: The system function must cover the identification of a user's current emotion or stress. It is not sufficient to simply allow for manual user input of this information. However, self-reported data can still support Evaluate or Predict.
 
 **EVALUATE**
@@ -47,19 +47,19 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - Example: A resilience app provides weekly summaries of improvements in emotion regulation.
 
 **CONNECT**
-- Defining question: How does the system establish supporting relationships?
+- Defining question: How can supporting relationships be established?
 - Goal: Foster support and belonging for the user.
 - Function: Links users to peers, mentors, groups, communities or digital companions.
-- Inclusion rule: The help depends on relationships, belonging or coregulation.
+- Inclusion rule: The system function links the user with a person, group or digital companion, and the help comes through that relationship.
 - Boundary: Standalone help for immediate coping is Support.
 - Typical profile: pull (on-demand) or push (real-time, e.g. peer recommendations); present.
 - Example: A peer-support platform matches users with similar emotional profiles for shared coping.
 
 **INSTRUCT**
-- Defining question: How does the system teach and let users practise coping skills?
+- Defining question: How can coping skills be taught and practised?
 - Goal: Prepare users to apply an emotional or coping skill when they need it.
 - Function: Delivers structured exercises, therapeutic content, psychoeducation or skills training (e.g. mindfulness, cognitive reframing).
-- Inclusion rule: The system teaches a specific skill or guides the user through structured practice.
+- Inclusion rule: The system function teaches a specific skill or guides the user through structured practice.
 - Boundary: Immediate coping help is Support. Practice reminders are Engage.
 - Typical profile: push (periodic) or pull (on-demand); present.
 - Example: A mindfulness app guides users through scheduled exercises to develop emotion-regulation skills.
@@ -95,6 +95,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - **Immediate purpose.** Assign roles to documented features based on their immediate purpose, not on the system's overall aim. Almost every system ultimately aims to improve EI or resilience; that aim alone justifies no role.
 - **Documented features only.** Do not code features mentioned only in related work (i.e., features of other systems cited by the paper), background, discussion, limitations or future work.
 - **System features, not study procedures.** Questionnaires, interviews or measurements that researchers use to evaluate the study itself are not system features. They count only if the system itself uses or presents them to the user, e.g., by showing the user their score or progress.
+- **Human support.** Contact with a coach, therapist or peer counts only if it takes place through the system.
 - **Explicit N/A rule.** If a particular role is not matched by any of the documented features, mark that role as "absent". Don't assign a role just to avoid leaving it empty, and don't simply assign the closest-fitting role when none truly fits. If none of the identified system features match any role, mark all 7 roles "absent" and say so in "notes".
 - **Borderline cases.** In case you are uncertain of whether or not a system feature matches a role, then make a decision and set "borderline" to true. In "explanation", explain in one sentence what makes it uncertain.
 - **Evidence lines.** These are verbatim lines of text from the paper that support your coding decision. Copy them exactly as written in the paper. Do not paraphrase, shorten, fix spelling errors, or join sentences from different places. Each evidence line should be one sentence or a (contiguous) part of one.
