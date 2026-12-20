@@ -30,4 +30,4 @@ allow_multilabel: true
 detailed_output: true
 hallucination_check: true
 dehyphenate: true
-prompt_version: "v0.1"
+prompt_version: "v0.2"
