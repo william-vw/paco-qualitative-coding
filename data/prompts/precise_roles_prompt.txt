@@ -5,7 +5,7 @@ In the output, each role is a code: `codes` holds your decision for every role, 
 Work through these steps in order.
 
 1. **Identify the system.** Identify the digital system(s) covered in the paper.
-2. **Identify its documented features.** Identify each feature, that is, each function that the identified system performs for the user, as documented by the paper. Do not include features that serve only the study, such as collecting data for the investigators.
+2. **Identify its documented features.** Identify each feature, that is, each function that the identified system performs for the user, as documented by the paper. Include features used by a person who supports the user, such as a coach dashboard. Do not include features that serve only the study, such as collecting data for the investigators.
 3. **Characterize the identified features.** For each identified feature, state its goal (why the system does it) and its function (what the system does), and put both in the feature's `description`. These will be the primary decision criteria.
 4. **Match features to roles.** 
 Match the identified features to the roles described in the codebook below, including the role's described goal, function and inclusion rule. Use the hint, if present, to avoid known pitfalls. Use the example and typical profile only as illustrations, not as requirements. Then apply the boundary rules to exclude roles that do not fit. One feature can map to more than one role if it clearly serves more than one immediate purpose.
@@ -54,6 +54,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - Boundary: Standalone help for immediate coping is Support.
 - Typical profile: pull (on-demand) or push (real-time, e.g. peer recommendations); present.
 - Example: A peer-support platform matches users with similar emotional profiles for shared coping.
+- Hint: Contact with a coach, therapist or peer only matches the Connect role if it takes place through the system, and not through e.g., separate phone calls or messages.
 
 **INSTRUCT**
 - Defining question: How can coping skills be taught and practised?

@@ -312,6 +312,7 @@ def _classify_and_persist_predictions(
                 f_out.write("\n")
 
         saved_count += len(batch_preds)
+        print(f"[main] {saved_count}/{len(papers)} done: {', '.join(batch_ids)}", flush=True)
 
     print(f"[main] Wrote canonical raw file: {canonical_raw_path.name}")
     return predictions
@@ -643,7 +644,8 @@ def _append_run_history_row(
     append_history_row(history_path, row)
 
 
-def main() -> None:
+def main() -> Tuple[PipelineConfig, Path]:
+    """Run the pipeline; return the config and the run folder."""
     parser = argparse.ArgumentParser()
     # Only a positional config path; all other behaviour is controlled via YAML.
     parser.add_argument("config", help="Path to config.yaml")
@@ -749,7 +751,7 @@ def main() -> None:
             f"[main] Run completed – predictions written to {canonical_raw_path} "
             f"and {llm_csv_path}"
         )
-        return
+        return cfg, run_dir
 
     assert logger is not None
 
@@ -776,6 +778,7 @@ def main() -> None:
     _append_run_history_row(cfg=cfg, ts=ts, is_icr=is_icr, metrics=metrics)
 
     print(f"[main] Run completed – log written to {logger.path}")
+    return cfg, run_dir
 
 
 if __name__ == "__main__":

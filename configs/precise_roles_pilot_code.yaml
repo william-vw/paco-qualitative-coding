@@ -1,9 +1,11 @@
-# PRECISE pilot, step 1: the model codes the 5 papers. No human codes needed.
+# PRECISE pilot, step 1: the model codes the 5 papers. No human codes needed; if the
+# coding sheet below has codes, run.py also writes comparison.csv.
 project_name: precise_roles_pilot
 
 prompt_path: precise_roles_prompt.txt
 text_dir: precise_pilot
 labels_txt_path: precise_roles_labels.txt
+hand_coded_validation_path: precise_roles_pilot.csv  # only used for comparison.csv
 
 llm: gpt-6.2-astra
 temperature: 1.0  # gpt-6.2-astra only accepts 1

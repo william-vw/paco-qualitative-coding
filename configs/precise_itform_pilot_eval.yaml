@@ -33,4 +33,4 @@ dehyphenate: true
 prompt_version: "v0.1"
 
 # Replace with the raw_output.jsonl written by precise_itform_pilot_code.yaml.
-canonical_raw_path: outputs/precise_itform_pilot/results/run_REPLACE_ME/raw_output.jsonl
+canonical_raw_path: outputs/precise_itform_pilot/results/run_2026-12-20T13-10-54/raw_output.jsonl

@@ -689,6 +689,14 @@ python scripts/pdf_to_paco.py "<PDF folder>"   # -> data/text/precise_converted/
 python scripts/make_validation_skeletons.py --prefix precise_roles   # empty coding CSVs from data/samples.json
 ```
 
+**Comparing codes.** To see human and LLM decisions side by side, one row per paper × code with a `match` column:
+
+```bash
+python scripts/compare_codes.py data/validation/precise_roles_pilot.csv outputs/precise_roles_pilot/results/run_<timestamp>
+```
+
+`python run.py` does this by itself at the end of a detailed run whose config has `hand_coded_validation_path` and whose sheet holds codes. This writes `comparison.csv` into the run folder. It makes no model calls and leaves both inputs unchanged.
+
 **The two PRECISE runs.** The same papers are coded twice, each with its own prompt, labels, configs and coding sheets:
 
 | Run | Prefix | Labels |

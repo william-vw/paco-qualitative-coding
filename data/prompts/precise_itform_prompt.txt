@@ -5,7 +5,7 @@ In the output, each category is a code: `codes` holds your decision for every ca
 Work through these steps in order.
 
 1. **Identify the system.** Identify the digital system(s) covered in the paper.
-2. **Identify its technical features.** Identify, as documented by the paper, on which devices or platforms the system is delivered to its users, which computational techniques the system itself uses, and how users interact with it. Do not include features that serve only the study, such as collecting data for the investigators.
+2. **Identify its technical features.** Identify, as documented by the paper, on which devices or platforms the system is delivered to its users, which computational techniques the system itself uses, and how users interact with it. Include features used by a person who supports the user, such as a coach dashboard. Do not include features that serve only the study, such as collecting data for the investigators.
 3. **Match features to categories.** Match the identified features to the categories in the codebook below, using each category's definition and inclusion rule. Use the hint, if present, to avoid known pitfalls. Use the examples only as illustrations, not as requirements. Then apply the boundary rules to exclude categories that do not fit.
 4. **Decide each category.** For each of the 6 categories, decide "present" or "absent" in `codes`. A category is present if at least one documented system feature matches the category after the boundary rules are applied.
 5. **Attach evidence.** For every matched category, copy the associated evidence lines word for word from the paper.
@@ -23,9 +23,10 @@ Work through these steps in order.
 
 **CONVENTIONAL**
 - Definition: The system feature is delivered through a web-based platform or a computer (desktop, laptop) application.
-- Inclusion rule: Users access the system feature through a web browser or a computer program.
+- Inclusion rule: Users access the system feature through a web browser or a computer program, or the paper describes the feature as online, internet-based or a dashboard without naming the device or software.
 - Boundary: Smartphone apps and wearables are Mobile. VR and AR environments are Immersive, even when they run on a computer.
 - Example: A web-based training program that users complete on their computer.
+- Hint: Do not require the words "browser" or "desktop". An online session or a coach dashboard is Conventional, unless the paper says it is delivered through a mobile or wearable device (Mobile) or a VR or AR environment (Immersive).
 
 **IMMERSIVE**
 - Definition: The system feature places the user in, or extends their surroundings with, a virtual or physical-interactive environment: virtual reality (VR), augmented reality (AR), or smart toys.
