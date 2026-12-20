@@ -53,7 +53,7 @@ Work through these steps in order.
 
 **GAME**
 - Definition: The system or one of its components is a game, or users interact with it mainly through game play: serious games, video games, AR games.
-- Inclusion rule: The core interaction is playing a game with rules, goals and play.
+- Inclusion rule: For the system or one of its components, the core interaction is playing a game with rules, goals and play.
 - Boundary: Gamification elements (points, badges, streaks, rewards) added to a non-game system are not Game.
 - Example: A serious game in which children solve emotion-recognition challenges to progress through levels.
 - Hint: Systems that add game-like rewards to an app to keep users engaged are common; only code Game when the system or one of its components itself is a game.
@@ -70,6 +70,7 @@ Work through these steps in order.
 ### 4. Guidelines
 
 - **The system, not the study.** Code the form of IT of the system that the paper describes, develops or evaluates. Tools that researchers use only to run or analyse the study (e.g. online survey software, statistical software) are not the system.
+- **Components count.** A category is present if any one component of the system meets it, even if that component is a small part of the system. Read "the system" in the codebook as "the system or any of its components".
 - **Documented features only.** Do not code features mentioned only in related work (i.e., other systems cited by the paper), background, discussion, limitations or future work.
 - **Several systems or versions.** If the paper describes several systems or versions (e.g. an app and a web version), code every category that applies to any of them.
 - **Explicit N/A rule.** If a category is not matched, mark it as "absent". Don't assign a category just to avoid leaving a dimension empty: if the paper does not document the delivery platform, mark all platform categories "absent" and say so in "notes". If none of the categories match, mark all 6 "absent" and say so in "notes".

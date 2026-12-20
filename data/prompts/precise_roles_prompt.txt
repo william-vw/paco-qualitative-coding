@@ -93,6 +93,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 ### 4. Guidelines
 
 - **Immediate purpose.** Assign roles to documented features based on their immediate purpose, not on the system's overall aim. Almost every system ultimately aims to improve EI or resilience; that aim alone justifies no role.
+- **Components count.** A role is present if any one component of the system meets it, even if that component is a small part of the system. Read "the system" in the codebook as "the system or any of its components".
 - **Documented features only.** Do not code features mentioned only in related work (i.e., features of other systems cited by the paper), background, discussion, limitations or future work.
 - **System features, not study procedures.** Questionnaires, interviews or measurements that researchers use to evaluate the study itself are not system features. They count only if the system itself uses or presents them to the user, e.g., by showing the user their score or progress.
 - **Explicit N/A rule.** If a particular role is not matched by any of the documented features, mark that role as "absent". Don't assign a role just to avoid leaving it empty, and don't simply assign the closest-fitting role when none truly fits. If none of the identified system features match any role, mark all 7 roles "absent" and say so in "notes".
