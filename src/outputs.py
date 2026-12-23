@@ -14,7 +14,7 @@ from .config import PipelineConfig
 
 # Keys added after the original schema. They are left out of logs and run history
 # while at their defaults, so default-mode outputs do not change.
-_OPTIONAL_KEYS = {"detailed_output": False, "prompt_version": "", "dehyphenate": False}
+_OPTIONAL_KEYS = {"exclusions_path": None, "detailed_output": False, "prompt_version": "", "dehyphenate": False}
 
 
 def config_for_outputs(cfg: PipelineConfig) -> Dict[str, Any]:
@@ -31,6 +31,8 @@ def append_history_row(path: Path, row: Dict[str, Any]) -> None:
     differ, the file is rewritten with the union of columns so values stay
     aligned. Otherwise the row is appended as before.
     """
+    # An evaluation-only run does not create the results folder of its project.
+    path.parent.mkdir(parents=True, exist_ok=True)
     new = pd.DataFrame([row])
     if path.exists():
         header = list(pd.read_csv(path, nrows=0).columns)

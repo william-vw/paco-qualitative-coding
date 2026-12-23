@@ -93,6 +93,9 @@ class PipelineConfig:
     prompt_version: str = ""
     dehyphenate: bool = False
 
+    # Decisions left out of agreement scores (see src/exclusions.py).
+    exclusions_path: Path | None = None
+
     @staticmethod
     def _load_labels_txt(path: Path) -> List[str]:
         """Load labels from a txt file (one label per line).
@@ -146,6 +149,7 @@ class PipelineConfig:
             "detailed_output",
             "prompt_version",
             "dehyphenate",
+            "exclusions_path",
         }
         extra = set(raw.keys()) - allowed_keys
         if extra:
@@ -192,6 +196,13 @@ class PipelineConfig:
                 repo_root=repo_root,
             )
             if hand_coded_validation_raw
+            else None
+        )
+
+        exclusions_raw = raw.get("exclusions_path")
+        exclusions_path = (
+            _resolve_path(exclusions_raw, base_dir=data_root / "validation", repo_root=repo_root)
+            if exclusions_raw
             else None
         )
 
@@ -261,4 +272,5 @@ class PipelineConfig:
             detailed_output=detailed_output,
             prompt_version=prompt_version,
             dehyphenate=dehyphenate,
+            exclusions_path=exclusions_path,
         )

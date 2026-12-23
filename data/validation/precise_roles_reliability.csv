@@ -1,11 +1,11 @@
-﻿id,coder_A_verified,coder_B
-Serious game to promote socioemotional learning and mental health (emoTIC),,
-Intrapersonal emotion regulation training in virtual reality- embodying self-talk,,
-Increasing access to mental health supports for 12–17-year-old Indigenous youth with the JoyPop mobile mental health app- study protocol for a randomized controlled trial,,
-Building resilience through daily smartphone app use- results of a pilot study of the JoyPop app with social work students,,
-SentiSense- Pioneering Emotional Intelligence through Advanced Detection Technology,,
-EmoFindAR- Evaluation of a mobile multiplayer augmented reality game for primary school children,,
-A Novel Artificial Intelligence-Powered Emotional Intelligence and Mindfulness App (Ajivar) for the College Student Population During the COVID-19 Pandemic- Quantitative Questionnaire Study,,
-Self-guided internet-based and mobile-based stress management for employees- results of a randomised controlled trial,,
-The effect of a therapeutic smartphone application on suicidal ideation in young adults- Findings from a randomized controlled trial in Australia,,
-Implementing ML Techniques to Predict Mental Wellness Amongst Adolescents Considering EI Levels,,
+﻿id,coder_B
+Serious game to promote socioemotional learning and mental health (emoTIC),"Instruct,Engage"
+Intrapersonal emotion regulation training in virtual reality- embodying self-talk,"Connect,Instruct,Support"
+Increasing access to mental health supports for 12–17-year-old Indigenous youth with the JoyPop mobile mental health app- study protocol for a randomized controlled trial,"Evaluate,Connect,Instruct,Support,Engage"
+Building resilience through daily smartphone app use- results of a pilot study of the JoyPop app with social work students,"Evaluate,Connect,Instruct,Support,Engage"
+SentiSense- Pioneering Emotional Intelligence through Advanced Detection Technology,"Recognize,Support"
+EmoFindAR- Evaluation of a mobile multiplayer augmented reality game for primary school children,"Instruct,Engage"
+A Novel Artificial Intelligence-Powered Emotional Intelligence and Mindfulness App (Ajivar) for the College Student Population During the COVID-19 Pandemic- Quantitative Questionnaire Study,"Recognize,Evaluate,Connect,Instruct,Support,Engage"
+Self-guided internet-based and mobile-based stress management for employees- results of a randomised controlled trial,"Instruct,Engage"
+The effect of a therapeutic smartphone application on suicidal ideation in young adults- Findings from a randomized controlled trial in Australia,"Instruct,Support,Engage"
+Implementing ML Techniques to Predict Mental Wellness Amongst Adolescents Considering EI Levels,Evaluate

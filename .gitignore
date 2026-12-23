@@ -18,3 +18,4 @@ data/text/precise*/
 data/pdf/
 pdfs/
 *.pdf
+cited.json

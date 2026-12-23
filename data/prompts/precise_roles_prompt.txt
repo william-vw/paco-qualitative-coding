@@ -40,7 +40,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 **EVALUATE**
 - Defining question: What changed, or how does the user's status compare?
 - Goal: Assess the user's emotional status or progress.
-- Function: Compares ratings or signals with a baseline, goal, standard or earlier observations, or presents indicators over time.
+- Function: Compares ratings or signals with a baseline, goal, standard, earlier observations or others, or presents indicators over time.
 - Inclusion rule: The output shows or interprets the user's status or changes against a reference.
 - Boundary: A current-state label alone is Recognize.
 - Typical profile: push (periodic) or pull (on-demand); retrospective or present.
@@ -50,7 +50,7 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - Defining question: How can supporting relationships be established?
 - Goal: Foster support and belonging for the user.
 - Function: Links users to peers, mentors, groups, communities or digital companions.
-- Inclusion rule: The system function links the user with a person, group or digital companion, and the help comes through that relationship.
+- Inclusion rule: The system function links the user with a person, group or digital companion. That relationship must provide the user with emotional support or belonging.
 - Boundary: Standalone help for immediate coping is Support.
 - Typical profile: pull (on-demand) or push (real-time, e.g. peer recommendations); present.
 - Example: A peer-support platform matches users with similar emotional profiles for shared coping.
@@ -68,8 +68,8 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 **SUPPORT**
 - Defining question: What helps the user cope with an emotional demand now?
 - Goal: Help users manage a current emotional demand.
-- Function: Offers context-sensitive coping guidance (e.g. a grounding prompt) during an everyday difficulty.
-- Inclusion rule: The guidance responds to a difficulty the user is currently experiencing.
+- Function: Offers coping support (e.g. a grounding prompt) during an everyday difficulty.
+- Inclusion rule: The support responds to a difficulty the user is currently experiencing.
 - Boundary: Skills training is Instruct. Help that relies on relationships is Connect.
 - Typical profile: pull (on-demand) or push (real-time, e.g. after a recognized stress level); present.
 - Example: An AI assistant offers grounding strategies during a difficult conversation.
@@ -77,11 +77,11 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 **ENGAGE**
 - Defining question: What sustains participation or practice?
 - Goal: Sustain use of the system or repeated practice by the user.
-- Function: Encourages return through reminders, feedback, rewards, gamification, personalization or adaptive pacing.
-- Inclusion rule: The feature is intended to sustain use or practice.
+- Function: Encourages sustained use, for instance, through reminders, feedback, rewards or gamification.
+- Inclusion rule: The feature serves to sustain use or practice.
 - Boundary: Structured skill-building content is Instruct, even when it is engaging.
 - Typical profile: push; present; sustained.
-- Example: A habit-building app uses daily challenges and tailored feedback to maintain practice.
+- Example: A habit-building app uses daily challenges or reminders to maintain practice.
 
 **Boundary examples** (one system, different roles)
 - A wearable shows "high stress now" → Recognize. The same app forecasts tomorrow's stress → Predict. A weekly chart compares this month's stress with last month's → Evaluate.
@@ -92,15 +92,16 @@ Under "typical profile", the interaction mode (push = system-initiated, pull = u
 - An EI questionnaire score interpreted for the user as low, average or high → Evaluate.
 
 ### 4. Guidelines
-
 - **Immediate purpose.** Assign roles to documented features based on their immediate purpose, not on the system's overall aim. Almost every system ultimately aims to improve EI or resilience; that aim alone justifies no role.
 - **Documented features only.** Do not code features mentioned only in related work (i.e., features of other systems cited by the paper), background, discussion, limitations or future work.
+- **Implicit purpose.** A paper need not use a role's name or state why a feature is there. A feature also counts if its documented name or description is reasonably clear and matches the role. Set "borderline" to true when the match rests on such an inference. Do not infer features the paper does not document.
 - **System features, not study procedures.** Questionnaires, interviews or measurements that researchers use to evaluate the study itself are not system features. They count only if the system itself uses or presents them to the user, e.g., by showing the user their score or progress.
 - **Human support.** Contact with a coach, therapist or peer only matches the Connect role if it takes place through the system.
 - **Explicit N/A rule.** If a particular role is not matched by any of the documented features, mark that role as "absent". Don't assign a role just to avoid leaving it empty, and don't simply assign the closest-fitting role when none truly fits. If none of the identified system features match any role, mark all 7 roles "absent" and say so in "notes".
 - **Borderline cases.** In case you are uncertain of whether or not a system feature matches a role, then make a decision and set "borderline" to true. In "explanation", explain in one sentence what makes it uncertain.
 - **Evidence lines.** These are verbatim lines of text from the paper that support your coding decision. Copy them exactly as written in the paper. Do not paraphrase, shorten, fix spelling errors, or join sentences from different places. Each evidence line should be one sentence or a (contiguous) part of one.
 - **Explanations.** For "present" roles, explain which system feature matches the role. For "absent" roles, explain briefly why the role does not apply.
+- **Feature figures.** Set "feature_figure" to true if a figure caption or a reference to a figure indicates that the figure shows features of the identified system, such as screenshots, interface designs or a system architecture. In "figure_evidence", copy those captions or references word for word. Figures that only show study procedures, results or other systems do not count. Do not guess what a figure contains beyond what the text says.
 - **No outside knowledge.** Use only what is stated in the paper. Do not draw on what you know about a named app or system from elsewhere.
 
 The output format is specified below.

@@ -4,6 +4,7 @@ project_name: precise_itform_reliability
 prompt_path: precise_itform_prompt.txt
 text_dir: precise_all
 hand_coded_validation_path: precise_itform_reliability.csv
+exclusions_path: precise_itform_exclusions.csv
 labels_txt_path: precise_itform_labels.txt
 
 llm: gpt-6.2-astra

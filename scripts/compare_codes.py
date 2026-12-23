@@ -6,8 +6,8 @@ Put human and LLM codes side by side, one row per paper and code.
         outputs/precise_roles_pilot/results/run_<timestamp>
 
 Reads a coding sheet and the run's verification_sheet.csv and writes
-comparison.csv into the run folder. Neither input is changed, and an existing
-comparison.csv is only overwritten with --force. No model calls.
+comparison.csv into the run folder (or to --out). Neither input is changed, and an
+existing comparison CSV is only overwritten with --force. No model calls.
 """
 
 from __future__ import annotations
@@ -20,10 +20,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.exclusions import load_exclusions  # noqa: E402
 from src.utils import parse_labels_cell  # noqa: E402
 
 # Copied unchanged from the verification sheet, after the decisions.
-MODEL_COLUMNS = ["borderline", "evidence", "evidence_verbatim_ok", "explanation"]
+MODEL_COLUMNS = ["borderline", "evidence", "evidence_verbatim_ok", "explanation", "feature_figure", "figure_evidence"]
 
 
 def _nfc(s: str) -> str:
@@ -60,7 +61,9 @@ def read_coding_sheet(path: Path) -> tuple[list[str], dict[str, dict]]:
     return coders, sheet
 
 
-def compare(coders: list[str], sheet: dict, model_rows: list[dict]) -> tuple[list[str], list[dict]]:
+def compare(
+    coders: list[str], sheet: dict, model_rows: list[dict], exclusions: dict | None = None
+) -> tuple[list[str], list[dict]]:
     """Join the coding sheet with the model's per-code rows."""
     universe = {r["code"] for r in model_rows}
     for pid, codes in sheet.items():
@@ -73,7 +76,7 @@ def compare(coders: list[str], sheet: dict, model_rows: list[dict]) -> tuple[lis
     columns = (
         ["id", "code"]
         + [f"{names[c]}_decision" for c in coders]
-        + ["llm_decision", "match"]
+        + ["llm_decision", "match", "excluded"]
         + MODEL_COLUMNS
         + [f"{names[c]}_reason" for c in coders]
     )
@@ -83,7 +86,8 @@ def compare(coders: list[str], sheet: dict, model_rows: list[dict]) -> tuple[lis
         codes = sheet.get(_nfc(model["id"]))
         if codes is None:
             continue
-        row = {k: model[k] for k in ["id", "code", "llm_decision", *MODEL_COLUMNS]}
+        # .get: sheets from runs made before a column was added lack it
+        row = {k: model.get(k, "") for k in ["id", "code", "llm_decision", *MODEL_COLUMNS]}
         decisions = []
         for coder in coders:
             chosen = codes[coder]
@@ -92,7 +96,8 @@ def compare(coders: list[str], sheet: dict, model_rows: list[dict]) -> tuple[lis
             row[f"{names[coder]}_reason"] = ""
             if decision:
                 decisions.append(decision)
-        if decisions:
+        row["excluded"] = (exclusions or {}).get((_nfc(model["id"]), model["code"]), "")
+        if decisions and not row["excluded"]:
             row["match"] = "yes" if all(d == model["llm_decision"] for d in decisions) else "no"
         else:
             row["match"] = ""
@@ -100,7 +105,9 @@ def compare(coders: list[str], sheet: dict, model_rows: list[dict]) -> tuple[lis
     return columns, rows
 
 
-def compare_after_run(coding_sheet: Path, run_dir: Path) -> None:
+def compare_after_run(
+    coding_sheet: Path, run_dir: Path, out_path: Path | None = None, exclusions_path: Path | None = None
+) -> None:
     """Called by run.py. A problem here is reported but never fails the run."""
     try:
         if not coding_sheet.is_file():
@@ -110,7 +117,10 @@ def compare_after_run(coding_sheet: Path, run_dir: Path) -> None:
         if all(chosen is None for codes in sheet.values() for chosen in codes.values()):
             print(f"[compare] Skipped: {coding_sheet.name} has no codes yet.")
             return
-        main([str(coding_sheet), str(run_dir)])
+        out_args = ["--out", str(out_path)] if out_path else []
+        if exclusions_path:
+            out_args += ["--exclusions", str(exclusions_path)]
+        main([str(coding_sheet), str(run_dir), *out_args])
     except SystemExit as e:
         print(f"[compare] Skipped: {e}")
     except Exception as e:  # the model output is already saved
@@ -121,14 +131,16 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("coding_sheet", type=Path, help="CSV with 'id' and one column per coder")
     ap.add_argument("run_dir", type=Path, help="Run folder that holds verification_sheet.csv")
-    ap.add_argument("--force", action="store_true", help="Overwrite an existing comparison.csv")
+    ap.add_argument("--force", action="store_true", help="Overwrite an existing comparison CSV")
+    ap.add_argument("--out", type=Path, help="Output file (default: comparison.csv in the run folder)")
+    ap.add_argument("--exclusions", type=Path, help="CSV of decisions to leave out: id, code, reason")
     args = ap.parse_args(argv)
 
     model_path = args.run_dir / "verification_sheet.csv"
     for path in (args.coding_sheet, model_path):
         if not path.is_file():
             raise SystemExit(f"File not found: {path}")
-    out_path = args.run_dir / "comparison.csv"
+    out_path = args.out or args.run_dir / "comparison.csv"
     if out_path.exists() and not args.force:
         raise SystemExit(f"{out_path} already exists; rename it, or use --force to overwrite it.")
 
@@ -136,7 +148,8 @@ def main(argv: list[str] | None = None) -> None:
     with open(model_path, encoding="utf-8-sig", newline="") as f:
         model_rows = list(csv.DictReader(f))
 
-    columns, rows = compare(coders, sheet, model_rows)
+    exclusions = load_exclusions(args.exclusions, {r["code"] for r in model_rows})
+    columns, rows = compare(coders, sheet, model_rows, exclusions)
 
     model_ids = {_nfc(r["id"]) for r in model_rows}
     for pid in sorted(set(sheet) - model_ids):
@@ -149,6 +162,7 @@ def main(argv: list[str] | None = None) -> None:
     if not rows:
         raise SystemExit("No paper is in both files; nothing written.")
 
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig so that Excel shows accents and dashes correctly.
     with open(out_path, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns)
@@ -157,7 +171,8 @@ def main(argv: list[str] | None = None) -> None:
 
     n_papers = len({r["id"] for r in rows})
     n_no = sum(r["match"] == "no" for r in rows)
-    print(f"Wrote {out_path}: {n_papers} paper(s), {len(rows)} rows, {n_no} disagreement(s).")
+    print(f"Wrote {out_path}: {n_papers} paper(s), {len(rows)} rows, {n_no} disagreement(s), "
+          f"{sum(bool(r['excluded']) for r in rows)} excluded.")
 
 
 if __name__ == "__main__":

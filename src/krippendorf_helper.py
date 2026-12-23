@@ -8,6 +8,7 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
+from .exclusions import nfc
 from .utils import parse_labels_cell, canonicalize_label_set, ensure_id_column, raise_if_unknown_labels
 
 
@@ -57,7 +58,9 @@ def load_rater_style_validation(
     Returns (df_wide, raters), where df_wide has index=id, columns=raters,
     values=canonical tokens (strings) and NaN for missing.
     """
-    df = pd.read_csv(csv_path)
+    # Only an empty cell means "not coded". By default pandas also reads "n/a"
+    # as missing, which would drop a "no code" decision from alpha.
+    df = pd.read_csv(csv_path, keep_default_na=False, na_values=[""])
 
     # Canonicalize id column name
     df = ensure_id_column(df, context="Rater CSV")
@@ -77,6 +80,8 @@ def load_rater_style_validation(
             if pd.isna(cell):
                 out[r] = np.nan
             else:
+                if str(cell).strip().lower() == "n/a":
+                    cell = "n/a"
                 # Multi-label is allowed in ICR.
                 labs = parse_labels_cell(cell, allow_multilabel=True)
 
@@ -308,6 +313,7 @@ def _binary_incidence_alpha_on_subset(
     df_all: pd.DataFrame,
     cols: List[str],
     label_universe: List[str],
+    exclusions: Dict[Tuple[str, str], str] | None = None,
 ) -> Tuple[float, float]:
     """
     Compute (macro_alpha, prevalence_weighted_alpha) on a subset of coder columns.
@@ -326,7 +332,11 @@ def _binary_incidence_alpha_on_subset(
 
     for lab in label_universe:
         bin_df = _binary_table_for_label(sub, lab)
-        a_lab = kripp_alpha_nominal(bin_df)
+        excluded = [pid for pid in bin_df.index if (nfc(pid), lab) in (exclusions or {})]
+        if excluded:
+            bin_df = bin_df.drop(index=excluded)
+        # A label with every paper excluded has no alpha and must not count as 0.
+        a_lab = float("nan") if excluded and bin_df.empty else kripp_alpha_nominal(bin_df)
         alphas.append(a_lab)
 
         positives = float(np.nansum(bin_df.to_numpy(dtype=float)))
@@ -355,6 +365,7 @@ def compute_icr_alpha(
     rater_csv_path: Path,
     predictions: List[Dict],
     label_universe: List[str],
+    exclusions: Dict[Tuple[str, str], str] | None = None,
 ) -> Dict[str, float]:
     """
     Load the rater-style CSV, add the model as 'LLM' coder, and compute:
@@ -373,6 +384,16 @@ def compute_icr_alpha(
 
     # Join LLM coder; keep only items present in both raters and LLM
     df_all = df_raters.join(s_llm, how="inner")
+
+    # Set-based scores: drop an excluded label from every coder's set for that paper.
+    for pid in df_all.index:
+        drop = {code for (excluded_id, code) in (exclusions or {}) if excluded_id == nfc(pid)}
+        if drop:
+            for col in df_all.columns:
+                token = df_all.at[pid, col]
+                if not pd.isna(token):
+                    kept = [x for x in str(token).split("|") if x not in drop]
+                    df_all.at[pid, col] = canonicalize_label_set(kept or ["n/a"])
 
     # Identify coders
     human_raters = raters  # all columns were humans
@@ -399,24 +420,24 @@ def compute_icr_alpha(
         metrics[key] = _alpha_on_subset(df_all, [h, "LLM"])
 
     # ===== (2) Binary-incidence α per label (+ macro / prevalence-weighted summaries) =====
-    macro_overall, pw_overall = _binary_incidence_alpha_on_subset(df_all, all_coders, label_universe)
+    macro_overall, pw_overall = _binary_incidence_alpha_on_subset(df_all, all_coders, label_universe, exclusions)
     metrics["krippendorff_alpha_binary_overall_macro"] = macro_overall
     metrics["krippendorff_alpha_binary_overall_prevalence_weighted"] = pw_overall
 
     if len(human_raters) >= 2:
-        macro_h, pw_h = _binary_incidence_alpha_on_subset(df_all, human_raters, label_universe)
+        macro_h, pw_h = _binary_incidence_alpha_on_subset(df_all, human_raters, label_universe, exclusions)
         metrics["krippendorff_alpha_binary_humans_macro"] = macro_h
         metrics["krippendorff_alpha_binary_humans_prevalence_weighted"] = pw_h
 
         # Pairwise human–human
         for h1, h2 in combinations(human_raters, 2):
-            macro_pair, pw_pair = _binary_incidence_alpha_on_subset(df_all, [h1, h2], label_universe)
+            macro_pair, pw_pair = _binary_incidence_alpha_on_subset(df_all, [h1, h2], label_universe, exclusions)
             metrics[f"krippendorff_alpha_binary_{_slug(h1)}_vs_{_slug(h2)}_macro"] = macro_pair
             metrics[f"krippendorff_alpha_binary_{_slug(h1)}_vs_{_slug(h2)}_prevalence_weighted"] = pw_pair
 
     # Pairwise human–LLM
     for h in human_raters:
-        macro_hl, pw_hl = _binary_incidence_alpha_on_subset(df_all, [h, "LLM"], label_universe)
+        macro_hl, pw_hl = _binary_incidence_alpha_on_subset(df_all, [h, "LLM"], label_universe, exclusions)
         metrics[f"krippendorff_alpha_binary_{_slug(h)}_vs_llm_macro"] = macro_hl
         metrics[f"krippendorff_alpha_binary_{_slug(h)}_vs_llm_prevalence_weighted"] = pw_hl
 

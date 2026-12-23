@@ -662,7 +662,7 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 
 `include_evidence_lines` and `include_explanation` are implied. PACO appends its own output contract to your prompt, so the prompt itself should not describe an output format.
 
-**Response fields.** Each object has `id`, `system`, `features` (a list of `{"description", "codes"}`), `codes` (one `{"decision", "borderline", "evidence", "explanation"}` per label) and `notes`. The names fit any codebook; your prompt explains what counts as a feature.
+**Response fields.** Each object has `id`, `system`, `features` (a list of `{"description", "codes"}`), `codes` (one `{"decision", "borderline", "evidence", "explanation"}` per label), `feature_figure` (true if the text indicates a figure shows system features), `figure_evidence` (the captions or references saying so) and `notes`. The model reads only the text, not the figures. The names fit any codebook; your prompt explains what counts as a feature.
 
 **Retries and warnings.** Invalid JSON, a missing or extra id, a missing or unknown label key, a decision other than `present`/`absent`, or a wrongly typed field is retried. Inconsistencies are only logged to `warnings.log`: `features` and `codes` disagreeing, a present label without evidence, or an absent label with evidence.
 
@@ -674,7 +674,7 @@ batch_size: 1                # one paper per call, in a fresh context (a warning
 |---|---|
 | `raw_output.jsonl` | full detailed object per paper, plus `labels` and `evidence_lines` |
 | `LLM_classification.csv` | unchanged |
-| `verification_sheet.csv` | one row per paper × label (column `code`), with empty `coder_a_decision` and `coder_a_reason` columns |
+| `verification_sheet.csv` | one row per paper × label (column `code`; the two figure fields repeat on each of a paper's rows), with empty `coder_a_decision` and `coder_a_reason` columns |
 | `warnings.log` | consistency warnings, evidence-check notes and structured-output fallbacks |
 
 `evidence_verbatim_ok` is checked per label against the paper's `text` (or its joined `sections` if `text` is empty). Trailing periods and ellipses on a quote are ignored. A label without evidence shows `TRUE`, because nothing failed. An evaluation-only run never overwrites an existing `verification_sheet.csv`, `warnings.log` or `run_metadata.json` (it writes `run_metadata_eval_<timestamp>.json` instead).
@@ -695,7 +695,15 @@ python scripts/make_validation_skeletons.py --prefix precise_roles   # empty cod
 python scripts/compare_codes.py data/validation/precise_roles_pilot.csv outputs/precise_roles_pilot/results/run_<timestamp>
 ```
 
-`python run.py` does this by itself at the end of a detailed run whose config has `hand_coded_validation_path` and whose sheet holds codes. This writes `comparison.csv` into the run folder. It makes no model calls and leaves both inputs unchanged.
+`python run.py` does this by itself at the end of a detailed run whose config has `hand_coded_validation_path` and whose sheet holds codes. This writes `comparison_run_<timestamp>.csv` into the project folder, `outputs/<project_name>/` (for an evaluation-only run, the timestamp is that of the run it re-reads). It makes no model calls and leaves both inputs unchanged.
+
+**Comparing two LLM runs.** To see which decisions changed, for example after editing a prompt:
+
+```bash
+python scripts/compare_runs.py outputs/<project>/results/run_<old> outputs/<project>/results/run_<new>
+```
+
+It prints the changes per code and writes `runs_<old>_vs_<new>.csv` into the project folder of the second run. It needs detailed runs (`verification_sheet.csv`) and makes no model calls.
 
 **The two PRECISE runs.** The same papers are coded twice, each with its own prompt, labels, configs and coding sheets:
 
@@ -709,6 +717,39 @@ For each prefix, `configs/<prefix>_*.yaml` holds `pilot` (or `pilot_code` then `
 **Tests** (no API calls): `python -m pytest tests`
 
 ---
+
+**Per-code reliability.** Agreement and Krippendorff's α per code, each human coder against the LLM, from a comparison CSV:
+
+```bash
+python scripts/reliability_table.py outputs/<prefix>_reliability/comparison_run_<timestamp>.csv
+```
+
+It prints a table and writes `reliability_table_run_<timestamp>.csv` next to the input. `python run.py` does this by itself, from the current coding sheet, whenever that sheet holds codes. A code that neither side ever varies on (e.g. never present) has no α.
+
+**Verification against the LLM.** How often a coder's verification changed the LLM's borderline codes, leaving out excluded decisions (writes `verification_vs_llm_<run folder>.csv` into the project folder):
+
+```bash
+python scripts/compare_verification.py outputs/<prefix>_full/results/run_<timestamp>/verification_sheet.csv --exclusions data/validation/<prefix>_exclusions.csv
+```
+
+**Final codes.** The coder's verification where there is one, otherwise the LLM's (writes `final_codes_<run folder>.csv`, one row per paper in the analysis format, with citations and titles from `data/citations.csv`, and a `_long.csv` with the source of each decision):
+
+```bash
+python scripts/final_codes.py outputs/<prefix>_full/results/run_<timestamp>/verification_sheet.csv
+```
+
+For form of IT, the non-long file has one row per paper and form, with the form given as its code.
+
+**Excluding decisions.** Some decisions cannot be compared fairly, for example when the evidence appears only in a figure, which the model cannot read. List them in the file named by `exclusions_path` (`data/validation/precise_roles_exclusions.csv` or `precise_itform_exclusions.csv`), one row per paper and code:
+
+```csv
+id,code,reason,note
+"<paper id, as in the coding sheet>",Evaluate,figure_only,"Shown only in Fig. 3"
+```
+
+`id`, `code` and `reason` are required. An excluded decision applies to every coder. The comparison CSV keeps the row, with the reason in `excluded` and an empty `match`; the reliability table and the run's α values leave it out. In the set-based α, the code is removed from every coder's set for that paper.
+
+List every decision that meets your criterion, including those where the coders agree. Excluding only disagreements inflates α. Report the number excluded.
 
 ## Metrics (with formulas)
 

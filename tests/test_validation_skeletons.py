@@ -15,7 +15,7 @@ class SkeletonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pilot, reliability = write_skeletons(SAMPLES, PAPERS, Path(tmp), "x")
             self.assertEqual(pilot.read_text(encoding="utf-8-sig").splitlines(), ["id,coder_A", '"a, b",'])
-            self.assertEqual(reliability.read_text(encoding="utf-8-sig").splitlines()[0], "id,coder_A_verified,coder_B")
+            self.assertEqual(reliability.read_text(encoding="utf-8-sig").splitlines()[0], "id,coder_B")
 
             pilot.write_text('id,title,coder_A\n"a, b",Some title,"[""Predict""]"\n', encoding="utf-8-sig")
             self.assertTrue(_detect_icr_mode(pilot))

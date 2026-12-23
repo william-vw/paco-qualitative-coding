@@ -34,6 +34,8 @@ def item(pid="p1", present=("Predict",), **overrides):
         "system": "A system",
         "features": [{"description": "f", "codes": list(present)}],
         "codes": roles,
+        "feature_figure": False,
+        "figure_evidence": [],
         "notes": None,
     }
     out.update(overrides)
@@ -153,6 +155,29 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("no source text", warnings[0])
 
 
+class FigureTests(unittest.TestCase):
+    def test_quotes_are_checked_and_missing_ones_warned(self):
+        preds = parse(item(feature_figure=True, figure_evidence=["Fig. 1 Home screen", "Fig. 9 Made up"]))
+        _, mismatches, _ = detailed.check_evidence(
+            preds, [{"id": "p1", "text": "Predict quote. Fig. 1 Home screen"}], dehyphenate=False
+        )
+        self.assertEqual(mismatches, ["[id=p1] [figure] hallucinated evidence: Fig. 9 Made up"])
+        warnings = detailed.consistency_warnings(parse(item(feature_figure=True)))
+        self.assertIn("no figure evidence", "\n".join(warnings))
+
+    def test_older_predictions_leave_the_columns_blank(self):
+        preds = parse(item())
+        del preds[0]["feature_figure"], preds[0]["figure_evidence"]
+        ok = {("p1", r): True for r in ROLES}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "verification_sheet.csv"
+            detailed.write_verification_sheet(path, preds, ok)
+            with open(path, encoding="utf-8", newline="") as f:
+                row = next(csv.DictReader(f))
+        self.assertEqual((row["feature_figure"], row["figure_evidence"]), ("", ""))
+        self.assertEqual(detailed.consistency_warnings(preds), [])
+
+
 class SheetTests(unittest.TestCase):
     def test_layout(self):
         raw = item(notes="n")
@@ -167,12 +192,12 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(
             ",".join(rows[0]),
             "id,code,llm_decision,borderline,evidence,evidence_verbatim_ok,explanation,"
-            "system,notes,coder_a_decision,coder_a_reason",
+            "system,notes,feature_figure,figure_evidence,coder_a_decision,coder_a_reason",
         )
         self.assertEqual([r[1] for r in rows[1:]], ROLES)
         self.assertEqual(
             rows[1],
-            ["p1", "Predict", "present", "FALSE", "one, é || two", "FALSE", "Because.", "A system", "n", "", ""],
+            ["p1", "Predict", "present", "FALSE", "one, é || two", "FALSE", "Because.", "A system", "n", "FALSE", "", "", ""],
         )
 
 
@@ -319,6 +344,30 @@ class HistoryTests(unittest.TestCase):
                 rows = list(csv.DictReader(f))
         self.assertEqual([r["timestamp"] for r in rows], ["a", "b", "c"])
         self.assertEqual([r["prompt_version"] for r in rows], ["", "v1", ""])
+
+    def test_creates_missing_folder(self):
+        from src.outputs import append_history_row
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "new_project" / "results" / "run_history.csv"
+            append_history_row(path, {"accuracy": 0.5, "timestamp": "a"})
+            self.assertTrue(path.is_file())
+
+
+class NoCodeCellTests(unittest.TestCase):
+    def test_na_is_a_decision_and_empty_is_not_coded(self):
+        from src.krippendorf_helper import compute_icr_alpha, load_rater_style_validation
+
+        universe = ["Predict", "Support", "n/a"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "raters.csv"
+            path.write_text("id,coder_A\na,Predict\nb,n/a\nc,N/A\nd,\n", encoding="utf-8-sig")
+            cells = load_rater_style_validation(path, universe)[0]["coder_A"]
+            preds = [{"id": i, "labels": ["Predict" if i == "a" else "Support"]} for i in "abcd"]
+            alpha = compute_icr_alpha(path, preds, universe)["krippendorff_alpha_coder_a_vs_llm"]
+        self.assertEqual([cells["b"], cells["c"]], ["n/a", "n/a"])
+        self.assertTrue(cells.isna()["d"])
+        self.assertLess(alpha, 1.0)
 
 
 if __name__ == "__main__":

@@ -30,6 +30,8 @@ VERIFICATION_COLUMNS = [
     "explanation",
     "system",
     "notes",
+    "feature_figure",
+    "figure_evidence",
     "coder_a_decision",
     "coder_a_reason",
 ]
@@ -60,6 +62,8 @@ def build_contract(*, batch_size: int, label_universe: List[str]) -> str:
                         "explanation": "<1-2 sentences>",
                     }
                 },
+                "feature_figure": False,
+                "figure_evidence": ["<VERBATIM_QUOTE_FROM_INPUT>"],
                 "notes": "<optional>",
             }
         ]
@@ -84,6 +88,10 @@ def build_contract(*, batch_size: int, label_universe: List[str]) -> str:
             '- "evidence" holds verbatim quotes copied exactly from the input text. '
             "Give at least one for a present label and an empty list for an absent label.",
             '- "features[].codes" uses the same labels; a label appears there if and only if it is "present".',
+            '- "feature_figure" is true if the text indicates that a figure shows features of the system, '
+            "else false.",
+            '- "figure_evidence" holds verbatim captions of, or references to, those figures. '
+            "Give at least one if feature_figure is true and an empty list otherwise.",
             '- "notes" is optional; use null if there is nothing to add.',
             "- Copy each label verbatim; do not rephrase.",
             "Labels (use exactly these spellings):",
@@ -127,6 +135,8 @@ def build_response_format(label_universe: List[str]) -> Dict[str, Any]:
                 ),
             },
             "codes": strict_object({label: code for label in codes}),
+            "feature_figure": {"type": "boolean"},
+            "figure_evidence": {"type": "array", "items": string},
             "notes": {"type": ["string", "null"]},
         }
     )
@@ -187,8 +197,15 @@ def _normalize_item(item: Dict[str, Any], label_universe: List[str]) -> Dict[str
     ):
         raise ValueError(f"id={pid}: 'features' must be a list of objects with a 'codes' list")
 
+    if not isinstance(item.get("feature_figure"), bool):
+        raise ValueError(f"id={pid}: 'feature_figure' must be true or false")
+    figure_ev = item.get("figure_evidence")
+    if not isinstance(figure_ev, list) or not all(isinstance(x, str) for x in figure_ev):
+        raise ValueError(f"id={pid}: 'figure_evidence' must be a list of strings")
+
     out = dict(item)
     out["id"] = pid
+    out["figure_evidence"] = trim_dedup_str_list(figure_ev)
     out["codes"] = {
         label: {**codes[label], "evidence": trim_dedup_str_list(codes[label]["evidence"])} for label in expected
     }
@@ -237,6 +254,12 @@ def consistency_warnings(predictions: List[Dict[str, Any]]) -> List[str]:
                 out.append(f"[id={pid}] label '{label}' is present but has no evidence")
             if not present and code["evidence"]:
                 out.append(f"[id={pid}] label '{label}' is absent but has evidence")
+        # .get: runs made before the figure flag do not have these fields
+        figure, quotes = pred.get("feature_figure"), pred.get("figure_evidence")
+        if figure and not quotes:
+            out.append(f"[id={pid}] feature_figure is true but has no figure evidence")
+        if figure is False and quotes:
+            out.append(f"[id={pid}] feature_figure is false but has figure evidence")
     return out
 
 
@@ -282,6 +305,11 @@ def check_evidence(
             missing = [line for line in code["evidence"] if not quote_in_source(line, variants)]
             ok[(pid, label)] = not missing
             mismatches.extend(f"[id={pid}] [code={label}] hallucinated evidence: {line}" for line in missing)
+        mismatches.extend(
+            f"[id={pid}] [figure] hallucinated evidence: {line}"
+            for line in pred.get("figure_evidence", [])
+            if not quote_in_source(line, variants)
+        )
 
     return ok, mismatches, warnings
 
@@ -302,6 +330,7 @@ def write_verification_sheet(
         writer = csv.DictWriter(f, fieldnames=VERIFICATION_COLUMNS)
         writer.writeheader()
         for pred in predictions:
+            figure = pred.get("feature_figure")
             for label, code in pred["codes"].items():
                 writer.writerow(
                     {
@@ -314,6 +343,8 @@ def write_verification_sheet(
                         "explanation": code["explanation"],
                         "system": pred.get("system") or "",
                         "notes": pred.get("notes") or "",
+                        "feature_figure": "" if figure is None else _flag(figure),
+                        "figure_evidence": " || ".join(pred.get("figure_evidence", [])),
                         "coder_a_decision": "",
                         "coder_a_reason": "",
                     }

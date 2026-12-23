@@ -16,6 +16,7 @@ from openai import OpenAIError
 
 from . import detailed
 from .config import PipelineConfig
+from .exclusions import load_exclusions, nfc
 from .evaluator import compute_metrics, merge_gold_pred_by_id
 from .loader import load_hand_coded_validation, load_papers, load_prompt
 from .logger import RunLogger
@@ -418,6 +419,7 @@ def _compute_metrics_and_artifacts(
             cfg.hand_coded_validation_path,
             predictions,
             cfg.labels,
+            exclusions=load_exclusions(cfg.exclusions_path, set(cfg.labels) - {"n/a"}),
         )
         return metrics
 
@@ -675,6 +677,11 @@ def main() -> Tuple[PipelineConfig, Path]:
         if logger is not None:
             logger.info(message)
 
+    # Read it now, so that a mistake in it stops the run before any model call.
+    exclusions = load_exclusions(cfg.exclusions_path, set(cfg.labels) - {"n/a"})
+    if exclusions and cfg.validation_mode and not is_icr:
+        raise ValueError("exclusions_path needs a rater-style coding sheet (agreement mode)")
+
     papers, prompt_template, gold_df = _load_inputs(
         cfg,
         validation_mode=cfg.validation_mode,
@@ -772,6 +779,15 @@ def main() -> Tuple[PipelineConfig, Path]:
         gold_df=gold_df,
         run_dir=run_dir,
     )
+
+    if exclusions:
+        coded = {nfc(str(p.get("id", ""))) for p in predictions}
+        unmatched = sum(pid not in coded for pid, _ in exclusions)
+        message = f"{len(exclusions) - unmatched} decision(s) excluded from agreement scores"
+        if unmatched:
+            message += f"; {unmatched} exclusion row(s) match no paper in this run"
+        print(f"[exclusions] {message}")
+        logger.info(message)
 
     logger.write_metrics(metrics, per_label=(not is_icr and not cfg.allow_multilabel))
 

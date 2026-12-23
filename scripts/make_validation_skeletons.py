@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SHEETS = {
     "pilot": ["coder_A"],
-    "reliability": ["coder_A_verified", "coder_B"],
+    "reliability": ["coder_B"],
 }
 
 

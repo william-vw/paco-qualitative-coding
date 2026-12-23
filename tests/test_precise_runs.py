@@ -27,6 +27,8 @@ def sample(labels, present):
                     for label in labels
                     if label != "n/a"
                 },
+                "feature_figure": False,
+                "figure_evidence": [],
                 "notes": None,
             }
         ]
